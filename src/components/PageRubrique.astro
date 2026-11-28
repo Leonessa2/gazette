@@ -1,0 +1,11 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/PageRubrique.astro (28/11/2026)
+import ListeArticles from './ListeArticles.astro';
+import { PAR_PAGE } from '../lib/donnees.mjs';
+const { x, n = 1, type } = Astro.props;
+const kick = type === 'categorie' ? 'Catégorie' : 'Étiquette';
+---
+<ListeArticles items={x.items.slice((n - 1) * PAR_PAGE, n * PAR_PAGE)} page={n} total={x.total} base={x.base}
+  nomFil={x.r.nom} kick={kick} titreH1={x.r.nom} titreSeo={x.titreSeo} description={x.description}
+  robots={x.robots} canoniqueP1={x.canonique}
+  intro={x.description || `Tous les articles « ${x.r.nom} » de VeVe France, du plus récent au plus ancien.`} />

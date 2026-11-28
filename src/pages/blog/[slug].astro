@@ -6,7 +6,7 @@
 import Base from '../../layouts/Base.astro';
 import Ariane from '../../components/Ariane.astro';
 import Bannieres from '../../components/Bannieres.astro';
-import { contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
+import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
 import { grapheArticle } from '../../lib/seo.mjs';
 
 export function getStaticPaths() {
@@ -15,7 +15,7 @@ export function getStaticPaths() {
 const { a } = Astro.props;
 const r = rubrique(a);
 const etapes = [{ nom: 'Accueil', href: '/' }, { nom: 'Actualités', href: '/blog/' },
-  { nom: r.nom, href: `/blog/category/${r.slug}/` }, { nom: a.titre }];
+  { nom: r.nom, href: cheminCategorie(r.slug) }, { nom: a.titre }];
 const auteurUrl = `${SITE}/a-propos/`;
 const aussi = lireAussi(a, 3);
 const image = a.image ? { src: a.image, width: a.image_largeur, height: a.image_hauteur, alt: a.image_alt || a.titre } : null;
@@ -34,7 +34,7 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
   <Ariane etapes={etapes} />
   <article class={`post ${r.classe}`}>
     <header class="post-head">
-      <a class={`tag ${r.classe}`} href={`/blog/category/${r.slug}/`}>{r.nom}</a>
+      <a class={`tag ${r.classe}`} href={cheminCategorie(r.slug)}>{r.nom}</a>
       <h1>{a.titre}</h1>
       <div class="byline">
         <span class="av-b">VF</span>

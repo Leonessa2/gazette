@@ -39,6 +39,7 @@ for (const f of pages) {
     // Production : aucune trace de l'essai (contrôle anti-noindex, A.10)
     if (/name="robots-prod"|content="noindex, nofollow"/.test(h)) d("réglage de l'ESSAI présent sur une page de production");
     if (!/max-image-preview:large/.test(rob)) d('robots sans max-image-preview:large');
+    if (/\[à compléter/.test(h)) d('brouillon « [à compléter …] » encore présent');
   }
   // Une seule H1 de page. Les H1 écrits DANS le texte d'un ancien article sont
   // gardés tels quels (parité A.2 : mêmes titres que ce que Google voit) ; la
@@ -53,7 +54,7 @@ for (const f of pages) {
     try { JSON.parse(m[1]); } catch { d('données structurées illisibles'); }
   }
   if (/href="(?:https:\/\/vevefrance\.fr)?\/[^"]*\?(?:cat|q|s|p)=/.test(h)) d('lien vers une adresse à paramètre');
-  if (chemin.startsWith('/blog/') && !chemin.startsWith('/blog/page/') && chemin !== '/blog/') {
+  if (/^\/blog\/[^/]+\/$/.test(chemin) && chemin !== '/blog/page/') {
     articles++;
     if (!ESSAI && /noindex/.test(rob)) noindex.push(chemin); // permis seulement si Rank Math l'avait (valeur du Sheet) : listé
     if (!/"BreadcrumbList"/.test(h)) d('BreadcrumbList absent');

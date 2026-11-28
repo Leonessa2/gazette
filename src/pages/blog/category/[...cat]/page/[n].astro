@@ -1,0 +1,7 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/category/[...cat]/page/[n].astro (28/11/2026)
+import PageRubrique from '../../../../../components/PageRubrique.astro';
+import { chemins } from '../../../../../lib/rubriques.mjs';
+export function getStaticPaths() { return chemins('categorie'); }
+---
+<PageRubrique x={Astro.props.x} n={Astro.props.n} type="categorie" />

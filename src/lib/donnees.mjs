@@ -47,6 +47,14 @@ export function contenu() {
 }
 
 export const nomCategorie = (slug) => contenu().noms[`categorie:${slug}`] || slug;
+// Adresse d'une catégorie, parent compris (comme WordPress : /blog/category/omi/intemporelsomi/)
+export function cheminCategorie(slug) {
+  const parents = {};
+  for (const r of contenu().rubriques) if (r.type === 'categorie') parents[r.slug] = r.parent || '';
+  const l = [slug];
+  while (parents[l[0]] && l.length < 5) l.unshift(parents[l[0]]);
+  return `/blog/category/${l.join('/')}/`;
+}
 export const nomEtiquette = (slug) => contenu().noms[`etiquette:${slug}`] || slug;
 
 // Couleur de rubrique (classes de la maquette V13)

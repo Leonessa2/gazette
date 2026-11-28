@@ -84,7 +84,7 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
 </header>
 <nav class="sub" aria-label="Rubriques">
   <div class="in">
-    <a href="/blog/" class={lienActif('/blog/')}>Actualités</a><a href="/blog/category/comics/">Comics</a><a href="/blog/category/collectible/">Collectibles</a><a href="/blog/category/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/" class={lienActif('/veve-blog/')}>Blog</a><a href="/veve-wiki/">Wiki</a>
+    <a href="/blog/" class={lienActif('/blog/')}>Actualités</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/" class={lienActif('/veve-blog/')}>Blog</a><a href="/veve-wiki/">Wiki</a>
   </div>
 </nav>
 
@@ -116,7 +116,7 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
     <a href="/veve-market/"><span><i style="--c:var(--vert)"></i>Boutique</span></a>
   </nav>
   <h6>Rubriques</h6>
-  <div class="chips"><a href="/blog/">Tous les articles</a><a href="/blog/category/comics/">Comics</a><a href="/blog/category/collectible/">Collectibles</a><a href="/blog/category/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/">Blog</a></div>
+  <div class="chips"><a href="/blog/">Tous les articles</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/">Blog</a></div>
   <h6>Accès</h6>
   <div class="chips"><a href="/veve-feed/">Veve Feed</a><a href="/veve-museum/">Museum</a><a href="/veve-mediatech/">Médiathèque</a><a href="/veve-wiki/">Wiki</a><a href="/veve-tracker/">Tracker</a></div>
   <a class="btn-d" href="/veve-club/">Rejoindre le Club</a>

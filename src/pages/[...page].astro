@@ -1,0 +1,32 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/[...page].astro (28/11/2026)
+// Pages du site (/omi/, /veve-club/, /a-propos/, /a-propos/preda/…),
+// lues dans l'onglet Articles du Sheet (type = page). Titre, description,
+// canonique et robots Rank Math repris tels quels ; texte converti depuis la
+// page affichée. L'accueil et /veve-blog/ ont leur propre gabarit.
+import Base from '../layouts/Base.astro';
+import Ariane from '../components/Ariane.astro';
+import { contenu, SITE } from '../lib/donnees.mjs';
+import { graphePage } from '../lib/seo.mjs';
+export function getStaticPaths() {
+  return contenu().pages
+    .filter((p) => p.adresse !== '/' && p.adresse !== '/veve-blog/' && !p.adresse.startsWith('/blog/'))
+    .map((p) => ({ params: { page: decodeURIComponent(p.adresse.slice(1, -1)) }, props: { p } }));
+}
+const { p } = Astro.props;
+const url = p.canonique || SITE + p.adresse;
+const parent = p.adresse.split('/').length > 3 ? contenu().pages.find((x) => x.adresse === p.adresse.replace(/[^/]+\/$/, '')) : null;
+const etapes = [{ nom: 'Accueil', href: '/' }, ...(parent ? [{ nom: parent.titre, href: parent.adresse }] : []), { nom: p.titre }];
+const image = p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: p.image_alt || p.titre } : null;
+---
+<Base titre={p.titre_seo} description={p.description} canonique={url} robots={p.robots} page="page"
+  ld={graphePage({ url, nom: p.titre_seo, description: p.description, etapes, image })}
+  og={{ titre: p.og_titre, description: p.og_description, image, modifie: p.date_modification }}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <article class="post">
+    <header class="post-head"><h1>{p.titre}</h1></header>
+    <div class="post-grid"><div class="post-body"><Fragment set:html={p.contenu_html} /></div></div>
+  </article>
+</main>
+</Base>

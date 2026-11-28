@@ -1,0 +1,7 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/tag/[tag]/index.astro (28/11/2026)
+import PageRubrique from '../../../../components/PageRubrique.astro';
+import { rubriquesDe } from '../../../../lib/rubriques.mjs';
+export function getStaticPaths() { return rubriquesDe('etiquette').map((x) => ({ params: { tag: x.r.slug }, props: { x } })); }
+---
+<PageRubrique x={Astro.props.x} type="etiquette" />
