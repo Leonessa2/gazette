@@ -1,0 +1,12 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Bannieres.astro (28/11/2026)
+// Emplacement des bannières VeVe (décor, affichées depuis VeVe sans être
+// stockées). Liste fournie par le Scrapeur (CONTRAT.md v2, à venir) ;
+// liste vide = aucun emplacement dans la page (rien ne saute).
+import { bannieres } from '../lib/bannieres.mjs';
+const { variante = 'vv-bn-large' } = Astro.props;
+const liste = bannieres();
+---
+{liste.length > 0 && <aside class={`vv-bn ${variante}`} aria-label="Bannières VeVe" data-bannieres={JSON.stringify(liste)}>
+  <a class="on" href={liste[0].lien} rel="noopener" target="_blank"><img src={liste[0].img} alt={liste[0].alt} width="1200" height="469" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>
+</aside>}

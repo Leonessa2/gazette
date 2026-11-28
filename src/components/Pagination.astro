@@ -1,0 +1,12 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Pagination.astro (28/11/2026)
+// Vraies adresses de pages (/blog/page/N/), chacune indexable (D bis 5).
+const { page, total, base } = Astro.props;
+const lien = (n) => (n === 1 ? base : `${base}page/${n}/`);
+const voisins = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, total])].filter((n) => n >= 1 && n <= total).sort((x, y) => x - y);
+---
+{total > 1 && <nav class="pagination" aria-label="Pages">
+  {page > 1 && <a href={lien(page - 1)} rel="prev">‹ Précédente</a>}
+  {voisins.map((n, i) => (<>{i > 0 && n - voisins[i - 1] > 1 && <span aria-hidden="true">…</span>}{n === page ? <span aria-current="page">{n}</span> : <a href={lien(n)}>{n}</a>}</>))}
+  {page < total && <a href={lien(page + 1)} rel="next">Suivante ›</a>}
+</nav>}

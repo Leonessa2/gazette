@@ -1,0 +1,129 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/layouts/Base.astro (28/11/2026)
+// Gabarit de toutes les pages : balises Rank Math reprises telles quelles,
+// visuel de la maquette V13 (en-tête, menus, pied de page).
+import '@fontsource/montserrat/600.css';
+import '@fontsource/montserrat/700.css';
+import '@fontsource/montserrat/800.css';
+import '@fontsource/montserrat/900.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '../styles/veve-france.css';
+import '../styles/site.css';
+import { SITE, urlImage } from '../lib/donnees.mjs';
+import { MARQUE, IMAGE_DEFAUT, jsonLd } from '../lib/seo.mjs';
+
+const { titre, description = '', canonique, robots, og = {}, ld = null, page = 'page', precharger = null } = Astro.props;
+const image = og.image || IMAGE_DEFAUT;
+const imgUrl = urlImage(image.src);
+const ogTitre = og.titre || titre;
+const ogDesc = og.description || description;
+const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
+---
+<!doctype html>
+<html lang="fr-FR" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{titre}</title>
+{description && <meta name="description" content={description}>}
+<meta name="robots" content={robots}>
+<link rel="canonical" href={canonique}>
+<meta property="og:locale" content="fr_FR">
+<meta property="og:type" content={og.type || 'website'}>
+<meta property="og:title" content={ogTitre}>
+{ogDesc && <meta property="og:description" content={ogDesc}>}
+<meta property="og:url" content={canonique}>
+<meta property="og:site_name" content={MARQUE}>
+{og.modifie && <meta property="og:updated_time" content={og.modifie}>}
+<meta property="og:image" content={imgUrl}>
+<meta property="og:image:secure_url" content={imgUrl}>
+{image.width && <meta property="og:image:width" content={String(image.width)}>}
+{image.height && <meta property="og:image:height" content={String(image.height)}>}
+<meta property="og:image:alt" content={image.alt || ogTitre}>
+{og.publie && <meta property="article:published_time" content={og.publie}>}
+{og.modifie && og.type === 'article' && <meta property="article:modified_time" content={og.modifie}>}
+{og.section && <meta property="article:section" content={og.section}>}
+{(og.tags || []).map((t) => <meta property="article:tag" content={t}>)}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={ogTitre}>
+{ogDesc && <meta name="twitter:description" content={ogDesc}>}
+<meta name="twitter:site" content="@VeVe_France">
+<meta name="twitter:creator" content="@VeVe_France">
+<meta name="twitter:image" content={imgUrl}>
+{precharger && <link rel="preload" as="image" href={precharger.src} imagesrcset={precharger.srcset || undefined} imagesizes={precharger.sizes || undefined} fetchpriority="high">}
+<link rel="preconnect" href="https://d11unjture0ske.cloudfront.net" crossorigin>
+<link rel="alternate" type="application/rss+xml" title="VeVe France » Flux" href={`${SITE}/feed/`}>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{ld && <script type="application/ld+json" set:html={jsonLd(ld)} />}
+</head>
+<body data-page={page}>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<header class="top">
+  <div class="in">
+    <button class="burger" type="button" id="burger" aria-label="Ouvrir le menu" aria-controls="drawer" aria-expanded="false"><i></i><i></i><i></i></button>
+    <a class="logo" href="/"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 6 L15 6 L20 22 L25 6 L37 6 L24 36 L16 36Z" fill="#3D6BFF"/><path d="M20 22 L25 6 L37 6 L24 36Z" fill="#FF3B4E"/><path d="M16 36 L20 22 L24 36Z" fill="#fff"/></svg><span>VEVE FRANCE</span></a>
+    <nav class="menu" aria-label="Menu principal">
+      <a href="/"><span class="dot" style="background:var(--bleu)"></span>VeVe</a>
+      <a href="/omi/"><span class="dot" style="border:2px solid var(--rouge)"></span>OMI</a>
+      <a href="/veve-club/"><span class="dot" style="background:var(--or)"></span>Club</a>
+      <a href="/veve-market/"><span class="dot" style="background:var(--vert)"></span>Boutique</a>
+    </nav>
+    <label class="search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#80859A" stroke-width="2"/><path d="M11 11l4 4" stroke="#80859A" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Rechercher un article, un drop…" aria-label="Rechercher"><kbd>/</kbd></label>
+    <button class="s-btn" type="button" id="sbtn" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    <a class="join-top" href="/veve-club/">Le Club</a>
+  </div>
+</header>
+<nav class="sub" aria-label="Rubriques">
+  <div class="in">
+    <a href="/blog/" class={lienActif('/blog/')}>Actualités</a><a href="/blog/category/comics/">Comics</a><a href="/blog/category/collectible/">Collectibles</a><a href="/blog/category/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/" class={lienActif('/veve-blog/')}>Blog</a><a href="/veve-wiki/">Wiki</a>
+  </div>
+</nav>
+
+<slot />
+
+<footer>
+  <div class="in cols">
+    <div>
+      <a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 6 L15 6 L20 22 L25 6 L37 6 L24 36 L16 36Z" fill="#3D6BFF"/><path d="M20 22 L25 6 L37 6 L24 36Z" fill="#FF3B4E"/><path d="M16 36 L20 22 L24 36Z" fill="#fff"/></svg>VEVE FRANCE</a>
+      <p class="legal">Informations fournies uniquement à des fins de divertissement, jamais de conseil financier. Site de fans, indépendant de VeVe. Visuels © VeVe et ayants droit.</p>
+    </div>
+    <div><h5>VeVe</h5><ul><li><a href="/blog/">Actualités</a></li><li><a href="/veve-blog/">Blog</a></li><li><a href="/veve-wiki/">Wiki</a></li><li><a href="/veve-tracker/">Tracker</a></li><li><a href="/omi/">OMI</a></li></ul></div>
+    <div><h5>Communauté</h5><ul><li><a href="/veve-club/">Club</a></li><li><a href="https://discord.gg/vevefrance">Discord</a></li><li><a href="/veve-mediatech/">Médiathèque</a></li><li><a href="/veve-museum/">Museum</a></li><li><a href="/veve-feed/">Veve Feed</a></li></ul></div>
+    <div><h5>Suivre</h5><ul><li><a href="https://twitter.com/VeVe_France">X</a></li><li><a href="https://www.youtube.com/VeVeFrance">YouTube</a></li><li><a href="https://instagram.com/VeVeFrance.FR">Instagram</a></li><li><a href="https://tiktok.com/@vevefrance">TikTok</a></li><li><a href="/feed/">Flux RSS</a></li></ul></div>
+  </div>
+  <p class="proto"><a href="/privacy-policy/">Mentions légales</a></p>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="hd">
+    <a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 6 L15 6 L20 22 L25 6 L37 6 L24 36 L16 36Z" fill="#3D6BFF"/><path d="M20 22 L25 6 L37 6 L24 36Z" fill="#FF3B4E"/><path d="M16 36 L20 22 L24 36Z" fill="#fff"/></svg><span>VEVE FRANCE</span></a>
+    <button class="x" type="button" id="dclose" aria-label="Fermer le menu">×</button>
+  </div>
+  <nav aria-label="Menu mobile">
+    <a href="/"><span><i style="--c:var(--bleu)"></i>VeVe</span></a>
+    <a href="/omi/"><span><i style="--c:var(--rouge)"></i>OMI</span></a>
+    <a href="/veve-club/"><span><i style="--c:var(--or)"></i>Club</span></a>
+    <a href="/veve-market/"><span><i style="--c:var(--vert)"></i>Boutique</span></a>
+  </nav>
+  <h6>Rubriques</h6>
+  <div class="chips"><a href="/blog/">Tous les articles</a><a href="/blog/category/comics/">Comics</a><a href="/blog/category/collectible/">Collectibles</a><a href="/blog/category/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/">Blog</a></div>
+  <h6>Accès</h6>
+  <div class="chips"><a href="/veve-feed/">Veve Feed</a><a href="/veve-museum/">Museum</a><a href="/veve-mediatech/">Médiathèque</a><a href="/veve-wiki/">Wiki</a><a href="/veve-tracker/">Tracker</a></div>
+  <a class="btn-d" href="/veve-club/">Rejoindre le Club</a>
+</aside>
+
+<nav class="tabbar" aria-label="Navigation mobile">
+  <a href="/" class={lienActif('/')}><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Accueil</a>
+  <a href="/blog/" class={lienActif('/blog/')}><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Actus</a>
+  <a href="/veve-blog/" class={lienActif('/veve-blog/')}><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h4"/></svg>Blog</a>
+  <a href="/veve-club/"><svg viewBox="0 0 24 24"><path d="M7 17h10l3 4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2z"/><path d="M9 10h.01M15 10h.01"/></svg>Club</a>
+  <button type="button" id="tmenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+</nav>
+<script is:inline src="/veve-france.js" defer></script>
+</body>
+</html>

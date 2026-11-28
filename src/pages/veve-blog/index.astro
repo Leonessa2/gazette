@@ -1,0 +1,16 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-blog/index.astro (28/11/2026)
+// /veve-blog/ : le blog de la rédaction (catégorie « Redac »), même adresse,
+// titre et description Rank Math de la page WordPress repris tels quels.
+import ListeArticles from '../../components/ListeArticles.astro';
+import { contenu, PAR_PAGE } from '../../lib/donnees.mjs';
+const { articles, pages } = contenu();
+const p = pages.find((x) => x.adresse === '/veve-blog/') || {};
+const redac = articles.filter((a) => a.categories.includes('redac'));
+const total = Math.ceil(redac.length / PAR_PAGE);
+---
+<ListeArticles items={redac.slice(1, PAR_PAGE + 1)} une={redac[0]} page={1} total={total} base="/veve-blog/" nomFil="Blog"
+  kick="Le blog VeVe France" titreH1="Le blog" titreSeo={p.titre_seo || 'VEVE BLOG - VeVe France'}
+  description={p.description} canoniqueP1={p.canonique} robots={p.robots}
+  imagePage={p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: p.image_alt || 'VEVE BLOG' } : null}
+  intro="Chroniques, guides et dossiers de la rédaction VeVe France." />

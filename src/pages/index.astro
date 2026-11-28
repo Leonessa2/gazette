@@ -1,0 +1,76 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/index.astro (28/11/2026)
+// Accueil : titre, description et canonique Rank Math de la page d'accueil
+// WordPress repris tels quels ; mise en page de la maquette V13 avec les vrais
+// articles (écart de contenu voulu, justifié dans REPRISE.md : nouvel accueil).
+import Base from '../layouts/Base.astro';
+import CarteArticle from '../components/CarteArticle.astro';
+import Acces from '../components/Acces.astro';
+import Bannieres from '../components/Bannieres.astro';
+import { contenu, rubrique, resume, dateFr, minutes, vignette, SITE } from '../lib/donnees.mjs';
+import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
+const { articles, pages } = contenu();
+const p = pages.find((x) => x.adresse === '/') || {};
+const une = articles[0];
+const ru = rubrique(une);
+const suite = articles.slice(1, 5);
+const actus = articles.slice(5, 17);
+const blog = articles.filter((a) => a.categories.includes('redac')).slice(0, 3);
+const url = p.canonique || `${SITE}/`;
+const titre = p.titre_seo || 'VeVe France';
+---
+<Base titre={titre} description={p.description} canonique={url} robots={p.robots || ROBOTS_INDEX} page="accueil"
+  ld={graphePage({ url, nom: titre, description: p.description })}
+  precharger={une.image ? { src: une.image, srcset: une.image_srcset, sizes: '(max-width: 760px) 100vw, 800px' } : null}>
+<main class="in">
+  <section class="blog-hero">
+    <a class={`bh-feat ${ru.classe}`} href={une.adresse}>
+      <span class="ph">{une.image && <img src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high">}</span>
+      <span class="bh-copy"><span class={`tag solid ${ru.classe}`}>À la une</span><b>{une.titre}</b>{resume(une) && <span class="ex">{resume(une)}</span>}<span class="by"><time datetime={une.date_publication}>{dateFr(une.date_publication)}</time> · {minutes(une.mots)} min</span></span>
+    </a>
+    <div class="bh-side">
+      <h1 class="kick">VeVe France · l'actualité VeVe en français</h1>
+      <ol class="top5">
+        {suite.map((a, i) => <li><a href={a.adresse}><span class="n">{i + 1}</span>{vignette(a) && <img src={vignette(a)} alt="" width="768" height="432" loading="lazy" decoding="async">}<span><b>{a.titre}</b><small>{dateFr(a.date_publication)}</small></span></a></li>)}
+      </ol>
+    </div>
+  </section>
+  <Acces />
+  <Bannieres variante="vv-bn-large" />
+  <div class="h-sec" id="actus">
+    <h2>Actualités</h2><a class="lnk" href="/blog/">Tout voir →</a>
+    <div class="tabs" role="group" aria-label="Filtrer par catégorie">
+      <button type="button" data-f="all" aria-pressed="true">Tout</button>
+      <button type="button" data-f="cm" aria-pressed="false">Comics</button>
+      <button type="button" data-f="dr" aria-pressed="false">Collectibles</button>
+      <button type="button" data-f="mk" aria-pressed="false">Marché</button>
+      <button type="button" data-f="gd" aria-pressed="false">Guides</button>
+    </div>
+  </div>
+  <section class="main">
+    <div>
+      <div class="list" id="list">
+        {actus.map((a) => <CarteArticle a={a} />)}
+        <p class="empty" id="empty" hidden>Aucun article de cette catégorie ici. <a href="/blog/">Voir tous les articles</a>.</p>
+      </div>
+      <a class="more" href="/blog/page/2/">Plus d'articles</a>
+    </div>
+    <aside class="side">
+      <div class="club-card glow">
+        <h4>Rejoins les collectionneurs du Club VeVe France</h4>
+        <ul class="perks-mini"><li>Alertes drops</li><li>Lives et entraide</li><li>Showrooms de la communauté</li></ul>
+        <a class="btn-club" href="https://discord.gg/vevefrance">Rejoindre le Discord</a>
+        <a class="club-more" href="/veve-club/">Découvrir le Club →</a>
+      </div>
+    </aside>
+  </section>
+  {blog.length > 0 && <>
+    <div class="h-sec" id="blog-teaser"><h2>Le blog</h2><a class="lnk" href="/veve-blog/">Tous les billets →</a></div>
+    <section class="cards3 blog-teaser">
+      {blog.map((b) => { const rb = rubrique(b); const v = vignette(b); return (
+        <a class={`card-a glow ${rb.classe}`} href={b.adresse}><span class="ph">{v && <img src={v} alt={b.image_alt || ''} width="768" height="432" loading="lazy" decoding="async">}</span><span class={`tag ${rb.classe}`}>{rb.nom}</span><h3>{b.titre}</h3><div class="meta"><time datetime={b.date_publication}>{dateFr(b.date_publication)}</time><i></i><span>{minutes(b.mots)} min</span></div></a>
+      ); })}
+    </section>
+  </>}
+</main>
+</Base>

@@ -1,0 +1,12 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/CarteArticle.astro (28/11/2026)
+// Carte d'article (classe .art de la maquette V13), rendue dans le HTML.
+import { rubrique, filtre, resume, dateFr, minutes, vignette } from '../lib/donnees.mjs';
+const { a, prioritaire = false } = Astro.props;
+const r = rubrique(a);
+const img = vignette(a);
+---
+<a class={`art ${r.classe}`} href={a.adresse} data-c={filtre(a)}>
+  <span class="ph">{img && <img src={img} alt={a.image_alt || ''} width="768" height="432" loading={prioritaire ? 'eager' : 'lazy'} decoding="async">}</span>
+  <div class="bd"><span class={`tag ${r.classe}`}>{r.nom}</span><h3>{a.titre}</h3>{resume(a) && <p>{resume(a)}</p>}<div class="meta"><time datetime={a.date_publication}>{dateFr(a.date_publication)}</time><i></i><span>{minutes(a.mots)} min</span></div></div>
+</a>

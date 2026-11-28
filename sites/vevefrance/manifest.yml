@@ -1,0 +1,17 @@
+# Dépôt : Leonessa2/gazette — fichier : sites/vevefrance/manifest.yml (28/11/2026)
+# Lu par moteur/editorial/lire_sheet.py (lecture du Sheet privé, lecture seule).
+# L'identifiant du Sheet n'est pas écrit ici : construire.yml le met à la place
+# de SHEET_ID_ICI à partir de la variable SHEET_ID du dépôt.
+moteur:
+  version: "1.0.0"
+site:
+  brand: "VeVe France"
+editorial:
+  sheet_id: "SHEET_ID_ICI"
+  pages: [articles, rubriques]
+  tabs:
+    articles: "Articles"
+    rubriques: "Rubriques"
+  keys:
+    articles: adresse
+    rubriques: [type, slug]

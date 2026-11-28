@@ -1,0 +1,12 @@
+# Dépôt : Leonessa2/gazette — fichier : moteur.txt   (28/11/2026)
+#
+# La version du moteur commun que vevefrance.fr utilise. Le moteur vit dans
+# son propre dépôt ; outils/prendre_moteur.sh le télécharge dans moteur/
+# (dossier ignoré par git) au commit écrit ici, et vérifie la version.
+# Ce que VeVe France prend du moteur : la lecture du Sheet
+# (moteur/editorial/lire_sheet.py) et, au lot 3, l'envoi au VPS
+# (moteur/envoi/). Les gabarits du moteur ne servent pas : vevefrance.fr garde
+# ses titres Rank Math à l'identique et le visuel de la maquette V13.
+depot   = Leonessa2/charpente
+version = 1.0.0
+commit  = c93cb71d8966d7031d4cbe5e0f85d3cf307ba3d2

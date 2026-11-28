@@ -1,0 +1,81 @@
+// Dépôt : Leonessa2/gazette — fichier : src/lib/seo.mjs (28/11/2026)
+//
+// Balises et données structurées, reprises de Rank Math (SEO-EXIGENCES A.3,
+// A.4, D bis 2 et 4). Les titres, descriptions et canoniques viennent du Sheet
+// tels quels : aucun gabarit ne les réécrit ni ne les coupe.
+import { SITE, urlImage } from './donnees.mjs';
+
+export const ROBOTS_INDEX = 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large';
+export const ROBOTS_NOINDEX = 'noindex, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large';
+export const MARQUE = 'VeVe France';
+export const LOGO = { url: `${SITE}/wp-content/uploads/2023/08/2.png`, width: '810', height: '810' };
+// Image de partage par défaut (pages sans image principale)
+export const IMAGE_DEFAUT = { src: '/wp-content/uploads/2023/08/2.png', width: '810', height: '810', alt: MARQUE };
+
+const ORGA = {
+  '@type': ['Person', 'Organization'], '@id': `${SITE}/#person`, name: MARQUE,
+  sameAs: ['https://www.facebook.com/VeVeFrance.FR', 'https://twitter.com/VeVe_France', 'https://instagram.com/VeVeFrance.FR',
+    'https://tiktok.com/@vevefrance', 'https://www.pinterest.fr/VeVeFrance/', 'https://www.youtube.com/VeVeFrance'],
+  logo: { '@type': 'ImageObject', '@id': `${SITE}/#logo`, url: LOGO.url, contentUrl: LOGO.url, caption: MARQUE,
+    inLanguage: 'fr-FR', width: LOGO.width, height: LOGO.height },
+  image: { '@id': `${SITE}/#logo` },
+};
+const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: MARQUE,
+  publisher: { '@id': `${SITE}/#person` }, inLanguage: 'fr-FR' };
+
+export function fil(etapes, url) {
+  return { '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb`,
+    itemListElement: etapes.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.nom,
+      ...(e.href ? { item: e.href.startsWith('http') ? e.href : SITE + e.href } : {}) })) };
+}
+
+function perso(a) {
+  try { return a.schema_json ? JSON.parse(a.schema_json) : []; } catch { return []; }
+}
+
+// Graphe d'une page simple (accueil, listes, pages)
+export function graphePage({ url, nom, description, etapes, type = 'WebPage', image = null }) {
+  const g = [ORGA, WEBSITE];
+  const page = { '@type': type, '@id': `${url}#webpage`, url, name: nom, isPartOf: { '@id': `${SITE}/#website` },
+    inLanguage: 'fr-FR', ...(description ? { description } : {}) };
+  if (image) {
+    g.push({ '@type': 'ImageObject', '@id': urlImage(image.src), url: urlImage(image.src), width: String(image.width || ''), height: String(image.height || ''), inLanguage: 'fr-FR' });
+    page.primaryImageOfPage = { '@id': urlImage(image.src) };
+  }
+  if (etapes) { g.push(fil(etapes, url)); page.breadcrumb = { '@id': `${url}#breadcrumb` }; }
+  g.push(page);
+  return { '@context': 'https://schema.org', '@graph': g };
+}
+
+// Graphe d'un article : comme Rank Math (BlogPosting par défaut ; les schémas
+// personnalisés de l'article — NewsArticle, VideoObject… — repris tels quels)
+export function grapheArticle(a, etapes, auteurUrl) {
+  const url = a.canonique || SITE + a.adresse;
+  const img = a.image ? urlImage(a.image) : null;
+  const g = [ORGA, WEBSITE];
+  if (img) g.push({ '@type': 'ImageObject', '@id': img, url: img, width: String(a.image_largeur || ''),
+    height: String(a.image_hauteur || ''), caption: a.image_alt || a.titre, inLanguage: 'fr-FR' });
+  g.push({ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: a.titre_seo, datePublished: a.date_publication,
+    dateModified: a.date_modification, isPartOf: { '@id': `${SITE}/#website` },
+    ...(img ? { primaryImageOfPage: { '@id': img } } : {}), breadcrumb: { '@id': `${url}#breadcrumb` }, inLanguage: 'fr-FR' });
+  g.push(fil(etapes, url));
+  const auteur = { '@type': 'Person', '@id': `${url}#author`, name: a.auteur || MARQUE, url: auteurUrl };
+  g.push(auteur);
+  const extra = perso(a);
+  const news = extra.find((n) => [].concat(n['@type']).includes('NewsArticle'));
+  const base = {
+    headline: a.titre_seo, ...(a.description ? { description: a.description } : {}),
+    datePublished: a.date_publication, dateModified: a.date_modification,
+    author: { '@id': `${url}#author`, name: auteur.name }, publisher: { '@id': `${SITE}/#person` },
+    ...(img ? { image: { '@id': img } } : {}), inLanguage: 'fr-FR',
+    isPartOf: { '@id': `${url}#webpage` }, mainEntityOfPage: { '@id': `${url}#webpage` },
+  };
+  if (news) g.push({ ...news, ...base, '@type': 'NewsArticle', '@id': `${url}#schema-news` });
+  else g.push({ '@type': 'BlogPosting', '@id': `${url}#richSnippet`, ...base,
+    ...(a.categories.length ? { articleSection: a.categories.join(', ') } : {}) });
+  for (const n of extra) if (n !== news) g.push(n);
+  return { '@context': 'https://schema.org', '@graph': g };
+}
+
+// Le JSON va dans une balise <script> : on neutralise « </ »
+export const jsonLd = (o) => JSON.stringify(o).replace(/<\//g, '<\\/');

@@ -1,0 +1,6 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Ariane.astro (28/11/2026)
+// Fil d'Ariane visible (D bis 2), mêmes étapes que BreadcrumbList.
+const { etapes } = Astro.props;
+---
+<nav class="crumbs" aria-label="Fil d'Ariane">{etapes.map((e, i) => (<>{i > 0 && <span>›</span>}{e.href && i < etapes.length - 1 ? <a href={e.href}>{e.nom}</a> : <span aria-current="page">{e.nom}</span>}</>))}</nav>

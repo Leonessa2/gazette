@@ -1,0 +1,16 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-blog/page/[n].astro (28/11/2026)
+import ListeArticles from '../../../components/ListeArticles.astro';
+import { contenu, PAR_PAGE } from '../../../lib/donnees.mjs';
+const redacDe = () => contenu().articles.filter((a) => a.categories.includes('redac'));
+export function getStaticPaths() {
+  const total = Math.ceil(contenu().articles.filter((a) => a.categories.includes('redac')).length / PAR_PAGE);
+  return Array.from({ length: Math.max(0, total - 1) }, (_, i) => ({ params: { n: String(i + 2) } }));
+}
+const n = Number(Astro.params.n);
+const redac = redacDe();
+const total = Math.ceil(redac.length / PAR_PAGE);
+---
+<ListeArticles items={redac.slice((n - 1) * PAR_PAGE + 1, n * PAR_PAGE + 1)} page={n} total={total} base="/veve-blog/" nomFil="Blog"
+  kick="Le blog VeVe France" titreH1="Le blog" titreSeo="VEVE BLOG - VeVe France"
+  description={`Le blog de la rédaction VeVe France, page ${n} sur ${total}.`} intro="" />

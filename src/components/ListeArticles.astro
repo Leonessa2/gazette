@@ -1,0 +1,53 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/ListeArticles.astro (28/11/2026)
+// Liste paginée d'articles, rendue dans le HTML (jamais par JavaScript) ;
+// les filtres ne font que masquer des cartes de la page (aucune adresse à
+// paramètre : D bis 6).
+import Base from '../layouts/Base.astro';
+import Ariane from './Ariane.astro';
+import CarteArticle from './CarteArticle.astro';
+import Pagination from './Pagination.astro';
+import { SITE } from '../lib/donnees.mjs';
+import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
+const { items, page, total, base, titreH1, intro, titreSeo, description, kick, nomFil, une = null, canoniqueP1 = null, robots = ROBOTS_INDEX, imagePage = null } = Astro.props;
+import { rubrique, resume, dateFr, minutes } from '../lib/donnees.mjs';
+const ru = une ? rubrique(une) : null;
+const url = page === 1 && canoniqueP1 ? canoniqueP1 : SITE + (page === 1 ? base : `${base}page/${page}/`);
+const titre = page === 1 ? titreSeo : titreSeo.replace(/ - VeVe France$/, ` - Page ${page} sur ${total} - VeVe France`);
+const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(page > 1 ? [{ nom: `Page ${page}` }] : [])];
+---
+<Base titre={titre} description={description} canonique={url} robots={robots} page="articles" og={imagePage ? { image: imagePage } : {}}
+  ld={graphePage({ url, nom: titre, description, etapes, type: 'CollectionPage' })}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  {une && page === 1 ? <section class="blog-hero">
+    <a class={`bh-feat ${ru.classe}`} href={une.adresse}>
+      <span class="ph">{une.image && <img src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high">}</span>
+      <span class="bh-copy"><span class={`tag solid ${ru.classe}`}>À la une du blog</span><b>{une.titre}</b>{resume(une) && <span class="ex">{resume(une)}</span>}<span class="by"><time datetime={une.date_publication}>{dateFr(une.date_publication)}</time> · {minutes(une.mots)} min</span></span>
+    </a>
+    <div class="bh-side"><span class="kick">{kick}</span><h1 class="p-title">{titreH1}</h1><p>{intro}</p></div>
+  </section> : <section class="list-hero">
+    <span class="kick">{kick}</span>
+    <h1 class="p-title">{titreH1}</h1>
+    {page === 1 ? <p>{intro}</p> : <p>Page {page} sur {total}.</p>}
+  </section>}
+  <div class="h-sec" id="actus">
+    <div class="tabs" role="group" aria-label="Filtrer cette page par catégorie">
+      <button type="button" data-f="all" aria-pressed="true">Tout</button>
+      <button type="button" data-f="cm" aria-pressed="false">Comics</button>
+      <button type="button" data-f="dr" aria-pressed="false">Collectibles</button>
+      <button type="button" data-f="mk" aria-pressed="false">Marché</button>
+      <button type="button" data-f="gd" aria-pressed="false">Guides</button>
+    </div>
+  </div>
+  <section class="main main-full">
+    <div>
+      <div class="list" id="list">
+        {items.map((a, i) => <CarteArticle a={a} prioritaire={i < 2} />)}
+        <p class="empty" id="empty" hidden>Aucun article de cette catégorie sur cette page.</p>
+      </div>
+      <Pagination page={page} total={total} base={base} />
+    </div>
+  </section>
+</main>
+</Base>

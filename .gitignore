@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+moteur/
+.moteur-pris
+# Le texte des articles ne va JAMAIS dans ce dépôt public (SEO-EXIGENCES E) :
+# il est lu dans le Sheet privé au moment de construire.
+sites/*/editorial/
+*.tsv

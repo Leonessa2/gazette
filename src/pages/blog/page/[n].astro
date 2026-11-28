@@ -1,0 +1,15 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/page/[n].astro (28/11/2026)
+import ListeArticles from '../../../components/ListeArticles.astro';
+import { contenu, PAR_PAGE } from '../../../lib/donnees.mjs';
+export function getStaticPaths() {
+  const total = Math.ceil(contenu().articles.length / PAR_PAGE);
+  return Array.from({ length: total - 1 }, (_, i) => ({ params: { n: String(i + 2) } }));
+}
+const n = Number(Astro.params.n);
+const { articles } = contenu();
+const total = Math.ceil(articles.length / PAR_PAGE);
+---
+<ListeArticles items={articles.slice((n - 1) * PAR_PAGE, n * PAR_PAGE)} page={n} total={total} base="/blog/" nomFil="Actualités"
+  kick="Toutes les actus VeVe" titreH1="Actualités" titreSeo="Actualités VeVe : drops, comics et collectibles - VeVe France"
+  description={`Actualités VeVe en français, page ${n} sur ${total} : drops, comics, collectibles et OMI.`} intro="" />

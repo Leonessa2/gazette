@@ -1,0 +1,12 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/index.astro (28/11/2026)
+// /blog/ : tous les articles (404 aujourd'hui sur le WordPress : gain).
+import ListeArticles from '../../components/ListeArticles.astro';
+import { contenu, PAR_PAGE } from '../../lib/donnees.mjs';
+const { articles } = contenu();
+const total = Math.ceil(articles.length / PAR_PAGE);
+---
+<ListeArticles items={articles.slice(0, PAR_PAGE)} page={1} total={total} base="/blog/" nomFil="Actualités"
+  kick="Toutes les actus VeVe" titreH1="Actualités" titreSeo="Actualités VeVe : drops, comics et collectibles - VeVe France"
+  description="Toutes les actualités VeVe en français : drops, comics, collectibles, OMI et marché, du plus récent au plus ancien."
+  intro="Drops, comics, collectibles, OMI : tous nos articles, du plus récent au plus ancien." />
