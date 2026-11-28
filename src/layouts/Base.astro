@@ -14,6 +14,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import '../styles/veve-france.css';
 import '../styles/site.css';
 import { SITE, urlImage } from '../lib/donnees.mjs';
+import { srcsetWebp } from '../lib/webp.mjs';
 import { MARQUE, IMAGE_DEFAUT, jsonLd } from '../lib/seo.mjs';
 
 const { titre, description = '', canonique, robots, og = {}, ld = null, page = 'page', precharger = null } = Astro.props;
@@ -23,6 +24,7 @@ const { titre, description = '', canonique, robots, og = {}, ld = null, page = '
 const ESSAI = process.env.CIBLE === 'essai';
 const image = og.image || IMAGE_DEFAUT;
 const imgUrl = urlImage(image.src);
+const precharge_webp = precharger ? srcsetWebp(precharger.src, precharger.srcset) : null;
 const ogTitre = og.titre || titre;
 const ogDesc = og.description || description;
 const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
@@ -60,7 +62,10 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
 <meta name="twitter:site" content="@VeVe_France">
 <meta name="twitter:creator" content="@VeVe_France">
 <meta name="twitter:image" content={imgUrl}>
-{precharger && <link rel="preload" as="image" href={precharger.src} imagesrcset={precharger.srcset || undefined} imagesizes={precharger.sizes || undefined} fetchpriority="high">}
+{/* Préchargement de l’image principale : sa version WebP si toutes ses tailles en ont une (même choix que Photo.astro), sinon l’image d’origine */}
+{precharger && (precharge_webp
+  ? <link rel="preload" as="image" type="image/webp" href={`${precharger.src}.webp`} imagesrcset={precharge_webp} imagesizes={precharger.sizes || undefined} fetchpriority="high">
+  : <link rel="preload" as="image" href={precharger.src} imagesrcset={precharger.srcset || undefined} imagesizes={precharger.sizes || undefined} fetchpriority="high">)}
 <link rel="preconnect" href="https://d11unjture0ske.cloudfront.net" crossorigin>
 <link rel="alternate" type="application/rss+xml" title="VeVe France » Flux" href={`${SITE}/feed/`}>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

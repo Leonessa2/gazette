@@ -8,6 +8,7 @@ import CarteArticle from '../components/CarteArticle.astro';
 import Acces from '../components/Acces.astro';
 import Bannieres from '../components/Bannieres.astro';
 import { contenu, rubrique, resume, dateFr, minutes, vignette, SITE } from '../lib/donnees.mjs';
+import Photo from '../components/Photo.astro';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
 const { articles, pages } = contenu();
 const p = pages.find((x) => x.adresse === '/') || {};
@@ -25,13 +26,13 @@ const titre = p.titre_seo || 'VeVe France';
 <main class="in">
   <section class="blog-hero">
     <a class={`bh-feat ${ru.classe}`} href={une.adresse}>
-      <span class="ph">{une.image && <img src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high">}</span>
+      <span class="ph">{une.image && <Photo src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high" />}</span>
       <span class="bh-copy"><span class={`tag solid ${ru.classe}`}>À la une</span><b>{une.titre}</b>{resume(une) && <span class="ex">{resume(une)}</span>}<span class="by"><time datetime={une.date_publication}>{dateFr(une.date_publication)}</time> · {minutes(une.mots)} min</span></span>
     </a>
     <div class="bh-side">
       <h1 class="kick">VeVe France · l'actualité VeVe en français</h1>
       <ol class="top5">
-        {suite.map((a, i) => <li><a href={a.adresse}><span class="n">{i + 1}</span>{vignette(a) && <img src={vignette(a)} alt="" width="768" height="432" loading="lazy" decoding="async">}<span><b>{a.titre}</b><small>{dateFr(a.date_publication)}</small></span></a></li>)}
+        {suite.map((a, i) => <li><a href={a.adresse}><span class="n">{i + 1}</span>{vignette(a) && <Photo src={vignette(a)} alt="" width="768" height="432" loading="lazy" decoding="async" />}<span><b>{a.titre}</b><small>{dateFr(a.date_publication)}</small></span></a></li>)}
       </ol>
     </div>
   </section>
@@ -68,7 +69,7 @@ const titre = p.titre_seo || 'VeVe France';
     <div class="h-sec" id="blog-teaser"><h2>Le blog</h2><a class="lnk" href="/veve-blog/">Tous les billets →</a></div>
     <section class="cards3 blog-teaser">
       {blog.map((b) => { const rb = rubrique(b); const v = vignette(b); return (
-        <a class={`card-a glow ${rb.classe}`} href={b.adresse}><span class="ph">{v && <img src={v} alt={b.image_alt || ''} width="768" height="432" loading="lazy" decoding="async">}</span><span class={`tag ${rb.classe}`}>{rb.nom}</span><h3>{b.titre}</h3><div class="meta"><time datetime={b.date_publication}>{dateFr(b.date_publication)}</time><i></i><span>{minutes(b.mots)} min</span></div></a>
+        <a class={`card-a glow ${rb.classe}`} href={b.adresse}><span class="ph">{v && <Photo src={v} alt={b.image_alt || ''} width="768" height="432" loading="lazy" decoding="async" />}</span><span class={`tag ${rb.classe}`}>{rb.nom}</span><h3>{b.titre}</h3><div class="meta"><time datetime={b.date_publication}>{dateFr(b.date_publication)}</time><i></i><span>{minutes(b.mots)} min</span></div></a>
       ); })}
     </section>
   </>}

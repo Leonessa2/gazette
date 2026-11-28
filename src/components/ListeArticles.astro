@@ -6,6 +6,7 @@
 import Base from '../layouts/Base.astro';
 import Ariane from './Ariane.astro';
 import CarteArticle from './CarteArticle.astro';
+import Photo from './Photo.astro';
 import Pagination from './Pagination.astro';
 import { SITE } from '../lib/donnees.mjs';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
@@ -22,7 +23,7 @@ const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(
   <Ariane etapes={etapes} />
   {une && page === 1 ? <section class="blog-hero">
     <a class={`bh-feat ${ru.classe}`} href={une.adresse}>
-      <span class="ph">{une.image && <img src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high">}</span>
+      <span class="ph">{une.image && <Photo src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high" />}</span>
       <span class="bh-copy"><span class={`tag solid ${ru.classe}`}>À la une du blog</span><b>{une.titre}</b>{resume(une) && <span class="ex">{resume(une)}</span>}<span class="by"><time datetime={une.date_publication}>{dateFr(une.date_publication)}</time> · {minutes(une.mots)} min</span></span>
     </a>
     <div class="bh-side"><span class="kick">{kick}</span><h1 class="p-title">{titreH1}</h1><p>{intro}</p></div>

@@ -7,6 +7,7 @@ import Base from '../../layouts/Base.astro';
 import Ariane from '../../components/Ariane.astro';
 import Bannieres from '../../components/Bannieres.astro';
 import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
+import Photo from '../../components/Photo.astro';
 import { grapheArticle, imageRankMath } from '../../lib/seo.mjs';
 
 export function getStaticPaths() {
@@ -42,7 +43,7 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
           <small>Publié le <time datetime={a.date_publication}>{dateFr(a.date_publication)}</time>{modifie && <> · mis à jour le <time datetime={a.date_modification}>{dateFr(a.date_modification)}</time></>} · {minutes(a.mots)} min de lecture</small></span>
       </div>
     </header>
-    {image && <figure class="post-hero"><img src={a.image} srcset={a.image_srcset || undefined} sizes={a.image_srcset ? sizes : undefined} alt={image.alt} width={a.image_largeur || undefined} height={a.image_hauteur || undefined} fetchpriority="high" decoding="async"></figure>}
+    {image && <figure class="post-hero"><Photo src={a.image} srcset={a.image_srcset || undefined} sizes={a.image_srcset ? sizes : undefined} alt={image.alt} width={a.image_largeur || undefined} height={a.image_hauteur || undefined} fetchpriority="high" decoding="async" /></figure>}
     <div class="post-grid">
       <div class="post-body">
         <Fragment set:html={a.contenu_html} />
@@ -55,7 +56,7 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
     <div class="h-sec"><h2>À lire aussi</h2></div>
     <section class="cards3">
       {aussi.map((b) => { const rb = rubrique(b); const v = vignette(b); return (
-        <a class={`card-a glow ${rb.classe}`} href={b.adresse}><span class="ph">{v && <img src={v} alt={b.image_alt || ''} width="768" height="432" loading="lazy" decoding="async">}</span><span class={`tag ${rb.classe}`}>{rb.nom}</span><h3>{b.titre}</h3><div class="meta"><time datetime={b.date_publication}>{dateFr(b.date_publication)}</time><i></i><span>{minutes(b.mots)} min</span></div></a>
+        <a class={`card-a glow ${rb.classe}`} href={b.adresse}><span class="ph">{v && <Photo src={v} alt={b.image_alt || ''} width="768" height="432" loading="lazy" decoding="async" />}</span><span class={`tag ${rb.classe}`}>{rb.nom}</span><h3>{b.titre}</h3><div class="meta"><time datetime={b.date_publication}>{dateFr(b.date_publication)}</time><i></i><span>{minutes(b.mots)} min</span></div></a>
       ); })}
     </section>
   </>}

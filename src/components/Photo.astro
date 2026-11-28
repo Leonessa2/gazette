@@ -1,0 +1,12 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Photo.astro (28/11/2026)
+// Une image servie par vevefrance.fr : <img> tel quel, entouré d'un <picture>
+// avec sa version WebP seulement si toutes ses tailles en ont une
+// (src/lib/webp.mjs). Le <picture> est sans boîte (display: contents dans
+// site.css) : la mise en page de l'<img> ne change pas.
+import { srcsetWebp } from '../lib/webp.mjs';
+const { src, srcset, sizes, ...reste } = Astro.props;
+const w = srcsetWebp(src, srcset);
+---
+{w ? <picture><source type="image/webp" srcset={w} sizes={sizes} /><img src={src} srcset={srcset} sizes={sizes} {...reste} /></picture>
+   : <img src={src} srcset={srcset} sizes={sizes} {...reste} />}
