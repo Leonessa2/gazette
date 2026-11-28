@@ -17,6 +17,10 @@ import { SITE, urlImage } from '../lib/donnees.mjs';
 import { MARQUE, IMAGE_DEFAUT, jsonLd } from '../lib/seo.mjs';
 
 const { titre, description = '', canonique, robots, og = {}, ld = null, page = 'page', precharger = null } = Astro.props;
+// Sur l'essai (essai.vevefrance.fr), toutes les pages sont en noindex (A.10) ;
+// la valeur prévue pour vevefrance.fr reste lisible dans « robots-prod »
+// pour la comparaison avant/après. CIBLE est posée par construire.yml.
+const ESSAI = process.env.CIBLE === 'essai';
 const image = og.image || IMAGE_DEFAUT;
 const imgUrl = urlImage(image.src);
 const ogTitre = og.titre || titre;
@@ -30,7 +34,8 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{titre}</title>
 {description && <meta name="description" content={description}>}
-<meta name="robots" content={robots}>
+<meta name="robots" content={ESSAI ? "noindex, nofollow" : robots}>
+{ESSAI && <meta name="robots-prod" content={robots}>}
 <link rel="canonical" href={canonique}>
 <meta property="og:locale" content="fr_FR">
 <meta property="og:type" content={og.type || 'website'}>

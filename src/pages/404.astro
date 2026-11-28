@@ -1,0 +1,21 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/404.astro (28/11/2026)
+// Vraie page 404 (le serveur répond 404, jamais l'accueil en 200 : D bis 7),
+// avec la recherche et les derniers articles.
+import Base from '../layouts/Base.astro';
+import CarteArticle from '../components/CarteArticle.astro';
+import { contenu, SITE } from '../lib/donnees.mjs';
+import { ROBOTS_NOINDEX } from '../lib/seo.mjs';
+const derniers = contenu().articles.slice(0, 6);
+---
+<Base titre="Page introuvable - VeVe France" description="" canonique={`${SITE}/404/`} robots={ROBOTS_NOINDEX} page="erreur">
+<main class="in">
+  <section class="list-hero">
+    <span class="kick">Erreur 404</span>
+    <h1 class="p-title">Page introuvable</h1>
+    <p>Cette page n'existe pas ou plus. Cherche un article avec la loupe en haut, ou repars des derniers articles.</p>
+  </section>
+  <div class="h-sec"><h2>Derniers articles</h2><a class="lnk" href="/blog/">Tous les articles →</a></div>
+  <div class="list">{derniers.map((a) => <CarteArticle a={a} />)}</div>
+</main>
+</Base>

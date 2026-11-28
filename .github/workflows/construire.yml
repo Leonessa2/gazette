@@ -1,28 +1,52 @@
 # Dépôt : Leonessa2/gazette — fichier : .github/workflows/construire.yml (28/11/2026)
 #
-# LOT 2 : construire vevefrance.fr en fichiers statiques, RIEN DE PLUS.
-# - Aucune mise en ligne (l'envoi au VPS arrive au lot 3, avec Serveur).
+# Construire vevefrance.fr en fichiers statiques et, si demandé, l'envoyer sur
+# l'ESSAI (essai.vevefrance.fr). Le vrai site n'est jamais touché ici : la
+# bascule de vevefrance.fr se fera plus tard, avec Serveur et le go de Preda.
+#
 # - Le texte des articles est lu dans le Sheet PRIVÉ au moment de construire
 #   (moteur/editorial/lire_sheet.py, lecture seule) et n'est jamais déposé
 #   dans ce dépôt public.
-# - ⛔ Le site construit n'est PAS joint à l'exécution : sur un dépôt public,
-#   une pièce jointe d'Actions se télécharge par n'importe qui, ce serait une
-#   copie publique des articles (SEO-EXIGENCES E).
-# - Lancement à la main seulement (onglet Actions > « Construire vevefrance »
-#   > Run workflow) tant que la clé Google et le Sheet ne sont pas en place.
-# Réglages attendus (Settings > Secrets and variables > Actions) :
+# - ⛔ Le site construit n'est JAMAIS joint à l'exécution (une pièce jointe
+#   d'Actions d'un dépôt public se télécharge par n'importe qui : ce serait
+#   une copie publique des articles, SEO-EXIGENCES E). Construction et envoi
+#   se font donc dans le MÊME travail.
+# - Lancement à la main : onglet Actions > « Construire vevefrance » > Run
+#   workflow, avec deux choix :
+#     contenu = sheet   : le vrai site, lu dans le Sheet (il faut la clé Google) ;
+#     contenu = attente : une page d'attente sans article, pour essayer la
+#                         chaîne d'envoi avant que le Sheet existe ;
+#     envoyer sur l'essai = oui / non.
+#
+# Réglages (Settings > Secrets and variables > Actions) :
 #   secret   GOOGLE_SERVICE_ACCOUNT_JSON : clé JSON du compte de service,
-#            invité en « Lecteur » sur le Sheet (posée par Preda) ;
-#   variable SHEET_ID : l'identifiant du Sheet (dans son adresse, entre /d/ et /edit).
+#            invité en « Lecteur » sur le Sheet (contenu = sheet seulement) ;
+#   variable SHEET_ID : identifiant du Sheet (contenu = sheet seulement) ;
+#   secret   VPS_CLE_SSH_ESSAI : clé privée « envoi-vevefrance-essai »
+#            (bridée par Serveur au dossier /srv/sites/vevefrance-essai) ;
+#   variables VPS_HOTE, VPS_PORT, VPS_UTILISATEUR, VPS_EMPREINTE : les mêmes
+#            valeurs que dans le dépôt encyclo ;
+#   variable ENVOI_VPS = oui : allume l'envoi (toute autre valeur l'éteint).
 
 name: Construire vevefrance
 
 on:
   workflow_dispatch:
+    inputs:
+      contenu:
+        description: "Quoi construire"
+        type: choice
+        options: [sheet, attente]
+        default: sheet
+      envoyer_essai:
+        description: "Envoyer sur essai.vevefrance.fr"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
+# Pas d'annulation en cours de route : un envoi coupé finirait « cancelled ».
 concurrency:
   group: construire
   cancel-in-progress: false
@@ -33,36 +57,74 @@ jobs:
     timeout-minutes: 30
     env:
       SITE: vevefrance
+      CIBLE: essai
     steps:
       - uses: actions/checkout@v4
 
       - name: Prendre le moteur commun (moteur.txt)
         run: outils/prendre_moteur.sh
 
+      # ---------------------------------------------------- contenu = attente
+      - name: Construire la page d'attente (aucun article)
+        if: inputs.contenu == 'attente'
+        run: outils/page_attente.sh
+
+      # ------------------------------------------------------ contenu = sheet
       - uses: actions/setup-python@v5
+        if: inputs.contenu == 'sheet'
         with:
           python-version: "3.12"
 
       - name: Lire le Sheet privé (lecture seule)
+        if: inputs.contenu == 'sheet'
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ vars.SHEET_ID }}
         run: |
-          [ -n "$SHEET_ID" ] || { echo "::error title=SHEET_ID absent::variable SHEET_ID du dépôt manquante"; exit 1; }
+          [ -n "$SHEET_ID" ] || { echo "::error title=SHEET_ID absent::variable SHEET_ID du dépôt manquante. Rien n'est construit ni envoyé."; exit 1; }
           pip install -q -r moteur/editorial/requirements.txt
           sed -i "s/SHEET_ID_ICI/$SHEET_ID/" sites/vevefrance/manifest.yml
           python moteur/editorial/lire_sheet.py --site vevefrance
 
       - uses: actions/setup-node@v4
+        if: inputs.contenu == 'sheet'
         with:
           node-version: 22
           cache: npm
 
       - name: Installer
+        if: inputs.contenu == 'sheet'
         run: npm ci --no-audit --no-fund
 
-      - name: Construire
+      - name: Construire (version d'essai, tout en noindex)
+        if: inputs.contenu == 'sheet'
         run: npm run build
 
-      - name: Contrôler le site construit (balises, une seule H1, aucun noindex sur les articles)
+      - name: Contrôler le site construit (balises, H1, noindex de l'essai)
+        if: inputs.contenu == 'sheet'
         run: npm run test:seo
+
+      - name: Contrôler le résultat
+        run: |
+          set -e
+          test -f dist/index.html || { echo "::error::pas de page d'accueil"; exit 1; }
+          test -f dist/404.html || { echo "::error::pas de page 404"; exit 1; }
+          echo "Pages construites : $(find dist -name '*.html' | wc -l)"
+
+      # ------------------------------------------------------ envoi (essai)
+      - name: Envoyer sur l'ESSAI (essai.vevefrance.fr)
+        if: inputs.envoyer_essai && vars.ENVOI_VPS == 'oui'
+        uses: ./moteur/envoi
+        with:
+          site-construit: dist
+          hote: ${{ vars.VPS_HOTE }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          utilisateur: ${{ vars.VPS_UTILISATEUR }}
+          empreinte: ${{ vars.VPS_EMPREINTE }}
+          adresse: https://essai.vevefrance.fr
+          cle: ${{ secrets.VPS_CLE_SSH_ESSAI }}
+
+      - name: Envoi éteint
+        if: inputs.envoyer_essai && vars.ENVOI_VPS != 'oui'
+        run: |
+          echo "::warning title=Envoi éteint::la variable ENVOI_VPS du dépôt ne vaut pas « oui » ; rien n'a été envoyé."

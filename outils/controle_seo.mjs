@@ -16,6 +16,7 @@ const pages = [];
 
 const defauts = [];
 const un = (h, re) => (h.match(re) || [])[1];
+const ESSAI = process.env.CIBLE === 'essai';
 let articles = 0;
 let h1Texte = 0;
 const noindex = [];
@@ -29,7 +30,16 @@ for (const f of pages) {
   const can = un(h, /<link rel="canonical" href="([^"]+)"/);
   if (!can || !/^https:\/\/vevefrance\.fr\//.test(can)) d(`canonique absente ou hors https://vevefrance.fr/ (${can})`);
   const rob = un(h, /<meta name="robots" content="([^"]+)"/) || '';
-  if (!/max-image-preview:large/.test(rob)) d('robots sans max-image-preview:large');
+  if (ESSAI) {
+    // Essai : tout en noindex (A.10), la valeur de production gardée à côté
+    if (rob !== 'noindex, nofollow') d("essai : page sans noindex");
+    const prod = un(h, /<meta name="robots-prod" content="([^"]+)"/) || '';
+    if (!/max-image-preview:large/.test(prod)) d('robots de production sans max-image-preview:large');
+  } else {
+    // Production : aucune trace de l'essai (contrôle anti-noindex, A.10)
+    if (/name="robots-prod"|content="noindex, nofollow"/.test(h)) d("réglage de l'ESSAI présent sur une page de production");
+    if (!/max-image-preview:large/.test(rob)) d('robots sans max-image-preview:large');
+  }
   // Une seule H1 de page. Les H1 écrits DANS le texte d'un ancien article sont
   // gardés tels quels (parité A.2 : mêmes titres que ce que Google voit) ; la
   // règle « une seule H1 » des nouveaux articles (D bis 10) vaut au lot 6.
@@ -45,7 +55,7 @@ for (const f of pages) {
   if (/href="(?:https:\/\/vevefrance\.fr)?\/[^"]*\?(?:cat|q|s|p)=/.test(h)) d('lien vers une adresse à paramètre');
   if (chemin.startsWith('/blog/') && !chemin.startsWith('/blog/page/') && chemin !== '/blog/') {
     articles++;
-    if (/noindex/.test(rob)) noindex.push(chemin); // permis seulement si Rank Math l'avait (valeur du Sheet) : listé
+    if (!ESSAI && /noindex/.test(rob)) noindex.push(chemin); // permis seulement si Rank Math l'avait (valeur du Sheet) : listé
     if (!/"BreadcrumbList"/.test(h)) d('BreadcrumbList absent');
     if (!/"(BlogPosting|NewsArticle)"/.test(h)) d('BlogPosting / NewsArticle absent');
     if (!/class="crumbs"/.test(h)) d("fil d'Ariane visible absent");

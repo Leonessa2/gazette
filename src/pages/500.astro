@@ -1,0 +1,15 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/500.astro (28/11/2026)
+import Base from '../layouts/Base.astro';
+import { SITE } from '../lib/donnees.mjs';
+import { ROBOTS_NOINDEX } from '../lib/seo.mjs';
+---
+<Base titre="Erreur du serveur - VeVe France" description="" canonique={`${SITE}/500/`} robots={ROBOTS_NOINDEX} page="erreur">
+<main class="in">
+  <section class="list-hero">
+    <span class="kick">Erreur 500</span>
+    <h1 class="p-title">Petit souci</h1>
+    <p>Le serveur n'a pas pu afficher cette page. Réessaie dans un instant, ou repars de <a href="/">l'accueil</a>.</p>
+  </section>
+</main>
+</Base>
