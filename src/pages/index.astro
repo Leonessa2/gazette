@@ -20,7 +20,7 @@ const url = p.canonique || `${SITE}/`;
 const titre = p.titre_seo || 'VeVe France';
 ---
 <Base titre={titre} description={p.description} canonique={url} robots={p.robots || ROBOTS_INDEX} page="accueil"
-  ld={graphePage({ url, nom: titre, description: p.description })}
+  ld={graphePage({ url, nom: titre, description: p.description, article: { publie: p.date_publication, modifie: p.date_modification } })}
   precharger={une.image ? { src: une.image, srcset: une.image_srcset, sizes: '(max-width: 760px) 100vw, 800px' } : null}>
 <main class="in">
   <section class="blog-hero">

@@ -17,10 +17,12 @@ const { p } = Astro.props;
 const url = p.canonique || SITE + p.adresse;
 const parent = p.adresse.split('/').length > 3 ? contenu().pages.find((x) => x.adresse === p.adresse.replace(/[^/]+\/$/, '')) : null;
 const etapes = [{ nom: 'Accueil', href: '/' }, ...(parent ? [{ nom: parent.titre, href: parent.adresse }] : []), { nom: p.titre }];
-const image = p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: p.image_alt || p.titre } : null;
+const [ipSrc, ipW, ipH] = String(p.image_partage || '').split('|');
+const image = p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: p.image_alt || p.titre }
+  : ipSrc ? { src: ipSrc, width: ipW, height: ipH, alt: p.titre } : null;
 ---
 <Base titre={p.titre_seo} description={p.description} canonique={url} robots={p.robots} page="page"
-  ld={graphePage({ url, nom: p.titre_seo, description: p.description, etapes, image })}
+  ld={graphePage({ url, nom: p.titre_seo, description: p.description, etapes, image, article: { publie: p.date_publication, modifie: p.date_modification } })}
   og={{ titre: p.og_titre, description: p.og_description, image, modifie: p.date_modification }}>
 <main class="in">
   <Ariane etapes={etapes} />

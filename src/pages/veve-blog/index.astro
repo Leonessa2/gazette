@@ -12,5 +12,5 @@ const total = Math.ceil(redac.length / PAR_PAGE);
 <ListeArticles items={redac.slice(1, PAR_PAGE + 1)} une={redac[0]} page={1} total={total} base="/veve-blog/" nomFil="Blog"
   kick="Le blog VeVe France" titreH1="Le blog" titreSeo={p.titre_seo || 'VEVE BLOG - VeVe France'}
   description={p.description} canoniqueP1={p.canonique} robots={p.robots}
-  imagePage={p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: p.image_alt || 'VEVE BLOG' } : null}
+  imagePage={p.image_partage && !p.image ? (([s2, w2, h2]) => ({ src: s2, width: w2, height: h2, alt: 'VEVE BLOG' }))(p.image_partage.split('|')) : p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: p.image_alt || 'VEVE BLOG' } : null}
   intro="Chroniques, guides et dossiers de la rédaction VeVe France." />

@@ -7,7 +7,7 @@ import Base from '../../layouts/Base.astro';
 import Ariane from '../../components/Ariane.astro';
 import Bannieres from '../../components/Bannieres.astro';
 import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
-import { grapheArticle } from '../../lib/seo.mjs';
+import { grapheArticle, imageRankMath } from '../../lib/seo.mjs';
 
 export function getStaticPaths() {
   return contenu().articles.map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -27,7 +27,7 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
 ---
 <Base titre={a.titre_seo} description={a.description} canonique={a.canonique || SITE + a.adresse} robots={a.robots}
   page="article" ld={grapheArticle(a, etapes, auteurUrl)}
-  og={{ type: 'article', titre: a.og_titre, description: a.og_description, image: imagePartage || undefined, publie: a.date_publication,
+  og={{ type: 'article', titre: a.og_titre, description: a.og_description, image: (image ? imageRankMath(image, a.image_srcset) : imagePartage) || undefined, publie: a.date_publication,
         modifie: a.date_modification, section: nomCategorie(a.categorie_principale || r.slug), tags: a.etiquettes.map(nomEtiquette) }}
   precharger={a.image ? { src: a.image, srcset: a.image_srcset, sizes } : null}>
 <main class="in">

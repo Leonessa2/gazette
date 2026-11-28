@@ -34,7 +34,7 @@ function perso(a) {
 }
 
 // Graphe d'une page simple (accueil, listes, pages)
-export function graphePage({ url, nom, description, etapes, type = 'WebPage', image = null }) {
+export function graphePage({ url, nom, description, etapes, type = 'WebPage', image = null, article = null }) {
   const g = [ORGA, WEBSITE];
   const page = { '@type': type, '@id': `${url}#webpage`, url, name: nom, isPartOf: { '@id': `${SITE}/#website` },
     inLanguage: 'fr-FR', ...(description ? { description } : {}) };
@@ -44,6 +44,12 @@ export function graphePage({ url, nom, description, etapes, type = 'WebPage', im
   }
   if (etapes) { g.push(fil(etapes, url)); page.breadcrumb = { '@id': `${url}#breadcrumb` }; }
   g.push(page);
+  // Comme Rank Math pour les pages : un nœud Article (pt_page_default_rich_snippet = article)
+  if (article) g.push({ '@type': 'Article', '@id': `${url}#richSnippet`, headline: nom, ...(description ? { description } : {}),
+    ...(article.publie ? { datePublished: article.publie } : {}), ...(article.modifie ? { dateModified: article.modifie } : {}),
+    author: { '@id': `${SITE}/#person`, name: MARQUE }, publisher: { '@id': `${SITE}/#person` },
+    ...(image ? { image: { '@id': urlImage(image.src) } } : {}), inLanguage: 'fr-FR',
+    isPartOf: { '@id': `${url}#webpage` }, mainEntityOfPage: { '@id': `${url}#webpage` } });
   return { '@context': 'https://schema.org', '@graph': g };
 }
 
@@ -78,4 +84,12 @@ export function grapheArticle(a, etapes, auteurUrl) {
 }
 
 // Le JSON va dans une balise <script> : on neutralise « </ »
+// Image de partage comme Rank Math : l'image principale telle quelle ; pour
+// une très grande image réduite par WordPress (« -scaled »), sa taille 1024.
+export function imageRankMath(img, srcset) {
+  if (!img || !/-scaled\.[a-z]+$/i.test(img.src)) return img;
+  const t = String(srcset || '').split(',').map((x) => x.trim().split(' ')).find((x) => x[1] === '1024w');
+  if (!t) return img;
+  return { ...img, src: t[0], width: '1024', height: img.height && img.width ? String(Math.round(1024 * img.height / img.width)) : '' };
+}
 export const jsonLd = (o) => JSON.stringify(o).replace(/<\//g, '<\\/');
