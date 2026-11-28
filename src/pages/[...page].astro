@@ -7,7 +7,7 @@
 import Base from '../layouts/Base.astro';
 import Ariane from '../components/Ariane.astro';
 import { contenu, SITE } from '../lib/donnees.mjs';
-import { graphePage } from '../lib/seo.mjs';
+import { graphePage, imageSchema } from '../lib/seo.mjs';
 export function getStaticPaths() {
   return contenu().pages
     .filter((p) => p.adresse !== '/' && p.adresse !== '/veve-blog/' && !p.adresse.startsWith('/blog/'))
@@ -22,7 +22,7 @@ const image = p.image ? { src: p.image, width: p.image_largeur, height: p.image_
   : ipSrc ? { src: ipSrc, width: ipW, height: ipH, alt: p.titre } : null;
 ---
 <Base titre={p.titre_seo} description={p.description} canonique={url} robots={p.robots} page="page"
-  ld={graphePage({ url, nom: p.titre_seo, description: p.description, etapes, image, article: { publie: p.date_publication, modifie: p.date_modification } })}
+  ld={graphePage({ url, nom: p.titre_seo, description: p.description, etapes, image: imageSchema(p), article: { publie: p.date_publication, modifie: p.date_modification } })}
   og={{ titre: p.og_titre, description: p.og_description, image, modifie: p.date_modification }}>
 <main class="in">
   <Ariane etapes={etapes} />

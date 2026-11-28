@@ -63,6 +63,8 @@ for (const f of pages) {
   }
 }
 console.log(`${pages.length} pages contrôlées, dont ${articles} articles ; articles avec des H1 dans leur texte (repris tels quels) : ${h1Texte} ; articles en noindex (repris de Rank Math) : ${noindex.length}${noindex.length ? ' — ' + noindex.slice(0, 5).join(', ') : ''}.`);
+// Un site vide (Sheet illisible, mauvais dossier) n'est jamais « sans défaut »
+if (articles < 1000) defauts.push(`seulement ${articles} articles construits (au moins 1 000 attendus)`);
 if (defauts.length) {
   console.log(defauts.slice(0, 50).join('\n'));
   console.log(`::error title=Contrôle SEO::${defauts.length} défaut(s)`);

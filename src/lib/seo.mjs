@@ -29,6 +29,18 @@ export function fil(etapes, url) {
       ...(e.href ? { item: e.href.startsWith('http') ? e.href : SITE + e.href } : {}) })) };
 }
 
+// Image des données structurées, comme Rank Math : l'image principale ; sinon
+// l'image de partage (première image du site dans le texte) ; sinon la
+// première image du texte, même hébergée ailleurs, en 200 × 200 (valeurs
+// servies par Rank Math, mesurées le 28/11 sur les pages relues).
+export function imageSchema(a) {
+  if (a.image) return { src: a.image, width: a.image_largeur, height: a.image_hauteur };
+  const [s, w, h] = String(a.image_partage || '').split('|');
+  if (s) return { src: s, width: w, height: h };
+  const m = String(a.contenu_html || '').match(/<img\b[^>]*?\bsrc="([^"]+)"/i);
+  return m ? { src: m[1].replace(/&amp;/g, '&'), width: '200', height: '200' } : null;
+}
+
 function perso(a) {
   try { return a.schema_json ? JSON.parse(a.schema_json) : []; } catch { return []; }
 }
@@ -57,10 +69,11 @@ export function graphePage({ url, nom, description, etapes, type = 'WebPage', im
 // personnalisés de l'article — NewsArticle, VideoObject… — repris tels quels)
 export function grapheArticle(a, etapes, auteurUrl) {
   const url = a.canonique || SITE + a.adresse;
-  const img = a.image ? urlImage(a.image) : null;
+  const is = imageSchema(a);
+  const img = is ? urlImage(is.src) : null;
   const g = [ORGA, WEBSITE];
-  if (img) g.push({ '@type': 'ImageObject', '@id': img, url: img, width: String(a.image_largeur || ''),
-    height: String(a.image_hauteur || ''), caption: a.image_alt || a.titre, inLanguage: 'fr-FR' });
+  if (img) g.push({ '@type': 'ImageObject', '@id': img, url: img, width: String(is.width || ''),
+    height: String(is.height || ''), ...(a.image ? { caption: a.image_alt || a.titre } : {}), inLanguage: 'fr-FR' });
   g.push({ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: a.titre_seo, datePublished: a.date_publication,
     dateModified: a.date_modification, isPartOf: { '@id': `${SITE}/#website` },
     ...(img ? { primaryImageOfPage: { '@id': img } } : {}), breadcrumb: { '@id': `${url}#breadcrumb` }, inLanguage: 'fr-FR' });
@@ -76,7 +89,7 @@ export function grapheArticle(a, etapes, auteurUrl) {
     ...(img ? { image: { '@id': img } } : {}), inLanguage: 'fr-FR',
     isPartOf: { '@id': `${url}#webpage` }, mainEntityOfPage: { '@id': `${url}#webpage` },
   };
-  if (news) g.push({ ...news, ...base, '@type': 'NewsArticle', '@id': `${url}#schema-news` });
+  if (news) g.push({ ...news, ...base, '@type': 'NewsArticle', '@id': `${url}#richSnippet` });
   else g.push({ '@type': 'BlogPosting', '@id': `${url}#richSnippet`, ...base,
     ...(a.categories.length ? { articleSection: a.categories.join(', ') } : {}) });
   for (const n of extra) if (n !== news) g.push(n);
