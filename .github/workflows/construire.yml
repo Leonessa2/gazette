@@ -1,8 +1,9 @@
 # Dépôt : Leonessa2/gazette — fichier : .github/workflows/construire.yml (28/11/2026)
 #
 # Construire vevefrance.fr en fichiers statiques et, si demandé, l'envoyer sur
-# l'ESSAI (essai.vevefrance.fr). Le vrai site n'est jamais touché ici : la
-# bascule de vevefrance.fr se fera plus tard, avec Serveur et le go de Preda.
+# l'ESSAI (essai.vevefrance.fr) ou, le jour de la bascule seulement, sur le
+# VRAI SITE (vevefrance.fr). Le vrai site n'est touché que si on coche
+# « vrai_site » à la main (go de Preda, plan de bascule de Serveur).
 #
 # - Le texte des articles est lu dans le Sheet PRIVÉ au moment de construire
 #   (moteur/editorial/lire_sheet.py, lecture seule) et n'est jamais déposé
@@ -16,7 +17,15 @@
 #     contenu = sheet   : le vrai site, lu dans le Sheet (il faut la clé Google) ;
 #     contenu = attente : une page d'attente sans article, pour essayer la
 #                         chaîne d'envoi avant que le Sheet existe ;
-#     envoyer sur l'essai = oui / non.
+#     envoyer sur l'essai = oui / non ;
+#     vrai_site = oui : construit la version de PRODUCTION (balises robots de
+#                       Rank Math, pas de noindex d'essai) et l'envoie sur le
+#                       vrai site ; seulement avec contenu = sheet, depuis
+#                       main, et sans envoi sur l'essai dans la même exécution ;
+#     verifier_a : adresse(s) où l'envoi du vrai site est vérifié
+#                  (/version.txt doit porter le commit), https://vevefrance.fr
+#                  par défaut ; à changer seulement si le plan de bascule de
+#                  Serveur le dit (premier envoi avant le changement de DNS).
 #
 # Réglages (Settings > Secrets and variables > Actions) :
 #   secret   GOOGLE_SERVICE_ACCOUNT_JSON : clé JSON du compte de service,
@@ -26,6 +35,9 @@
 #            (bridée par Serveur au dossier /srv/sites/vevefrance-essai) ;
 #   variables VPS_HOTE, VPS_PORT, VPS_UTILISATEUR, VPS_EMPREINTE : les mêmes
 #            valeurs que dans le dépôt encyclo ;
+#   secret   VPS_CLE_SSH : clé privée « envoi-vevefrance » (VRAI SITE,
+#            bridée par Serveur au dossier du vrai site) ; servie seulement
+#            quand vrai_site = oui ;
 #   variable ENVOI_VPS = oui : allume l'envoi (toute autre valeur l'éteint).
 
 name: Construire vevefrance
@@ -42,6 +54,14 @@ on:
         description: "Envoyer sur essai.vevefrance.fr"
         type: boolean
         default: true
+      vrai_site:
+        description: "VRAI SITE vevefrance.fr (bascule seulement, go de Preda ; décocher l'essai)"
+        type: boolean
+        default: false
+      verifier_a:
+        description: "Vrai site : adresse(s) de vérification (laisser par défaut sauf plan de bascule)"
+        type: string
+        default: "https://vevefrance.fr"
 
 permissions:
   contents: read
@@ -57,8 +77,18 @@ jobs:
     timeout-minutes: 30
     env:
       SITE: vevefrance
-      CIBLE: essai
+      # essai : tout en noindex (valeur de production gardée à côté) ;
+      # vrai-site : les balises robots de Rank Math, telles quelles.
+      CIBLE: ${{ inputs.vrai_site && 'vrai-site' || 'essai' }}
     steps:
+      - name: Vérifier les choix (vrai site)
+        if: inputs.vrai_site
+        run: |
+          [ "${{ inputs.contenu }}" = "sheet" ] || { echo "::error title=Vrai site refusé::seulement avec contenu = sheet. Rien n'est construit ni envoyé."; exit 1; }
+          [ "${{ inputs.envoyer_essai }}" = "false" ] || { echo "::error title=Vrai site refusé::décocher « Envoyer sur essai » (la version de production ne va pas sur l'essai). Rien n'est construit ni envoyé."; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error title=Vrai site refusé::seulement depuis main (reçu : $GITHUB_REF)."; exit 1; }
+          echo "Construction de PRODUCTION pour vevefrance.fr (CIBLE=$CIBLE)."
+
       - uses: actions/checkout@v4
 
       - name: Prendre le moteur commun (moteur.txt)
@@ -96,11 +126,13 @@ jobs:
         if: inputs.contenu == 'sheet'
         run: npm ci --no-audit --no-fund
 
-      - name: Construire (version d'essai, tout en noindex)
+      - name: Construire (essai = tout en noindex ; vrai site = robots de Rank Math)
         if: inputs.contenu == 'sheet'
         run: npm run build
 
-      - name: Contrôler le site construit (balises, H1, noindex de l'essai)
+      # Vrai site : ce contrôle refuse aussi tout réglage d'essai resté dans
+      # une page (noindex, robots-prod) et tout brouillon « [à compléter ».
+      - name: Contrôler le site construit (balises, H1, noindex)
         if: inputs.contenu == 'sheet'
         run: npm run test:seo
 
@@ -124,7 +156,20 @@ jobs:
           adresse: https://essai.vevefrance.fr
           cle: ${{ secrets.VPS_CLE_SSH_ESSAI }}
 
+      # -------------------------------------------------- envoi (VRAI SITE)
+      - name: Envoyer sur le VRAI SITE (vevefrance.fr)
+        if: inputs.vrai_site && !inputs.envoyer_essai && inputs.contenu == 'sheet' && vars.ENVOI_VPS == 'oui'
+        uses: ./moteur/envoi
+        with:
+          site-construit: dist
+          hote: ${{ vars.VPS_HOTE }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          utilisateur: ${{ vars.VPS_UTILISATEUR }}
+          empreinte: ${{ vars.VPS_EMPREINTE }}
+          adresse: ${{ inputs.verifier_a }}
+          cle: ${{ secrets.VPS_CLE_SSH }}
+
       - name: Envoi éteint
-        if: inputs.envoyer_essai && vars.ENVOI_VPS != 'oui'
+        if: (inputs.envoyer_essai || inputs.vrai_site) && vars.ENVOI_VPS != 'oui'
         run: |
           echo "::warning title=Envoi éteint::la variable ENVOI_VPS du dépôt ne vaut pas « oui » ; rien n'a été envoyé."
