@@ -36,7 +36,8 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
 {description && <meta name="description" content={description}>}
 <meta name="robots" content={ESSAI ? "noindex, nofollow" : robots}>
 {ESSAI && <meta name="robots-prod" content={robots}>}
-<link rel="canonical" href={canonique}>
+{/* Comme Rank Math : pas de canonique sur une page en noindex (étiquettes) */}
+{!/noindex/.test(robots || '') && <link rel="canonical" href={canonique}>}
 <meta property="og:locale" content="fr_FR">
 <meta property="og:type" content={og.type || 'website'}>
 <meta property="og:title" content={ogTitre}>

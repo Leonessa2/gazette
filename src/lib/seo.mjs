@@ -98,9 +98,10 @@ export function grapheArticle(a, etapes, auteurUrl) {
 
 // Le JSON va dans une balise <script> : on neutralise « </ »
 // Image de partage comme Rank Math : l'image principale telle quelle ; pour
-// une très grande image réduite par WordPress (« -scaled »), sa taille 1024.
+// une très grande image (« -scaled » ou plus de 2 048 px), sa taille 1024.
 export function imageRankMath(img, srcset) {
-  if (!img || !/-scaled\.[a-z]+$/i.test(img.src)) return img;
+  // (mesuré le 28/11 sur le rejeu : aussi toute image de plus de 2 048 px de large)
+  if (!img || !(/-scaled\.[a-z]+$/i.test(img.src) || Number(img.width) > 2048)) return img;
   const t = String(srcset || '').split(',').map((x) => x.trim().split(' ')).find((x) => x[1] === '1024w');
   if (!t) return img;
   return { ...img, src: t[0], width: '1024', height: img.height && img.width ? String(Math.round(1024 * img.height / img.width)) : '' };

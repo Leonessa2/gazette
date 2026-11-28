@@ -6,6 +6,6 @@ const { x, n = 1, type } = Astro.props;
 const kick = type === 'categorie' ? 'Catégorie' : 'Étiquette';
 ---
 <ListeArticles items={x.items.slice((n - 1) * PAR_PAGE, n * PAR_PAGE)} page={n} total={x.total} base={x.base}
-  nomFil={x.r.nom} kick={kick} titreH1={x.r.nom} titreSeo={x.titreSeo} description={x.description}
+  nomFil={x.r.nom} kick={kick} titreH1={type === 'etiquette' ? `Étiquette\u00a0: ${x.r.nom}` : `Category: ${x.r.nom}`} titreSeo={x.titreSeo} description={x.description}
   robots={x.robots} canoniqueP1={x.canonique}
   intro={x.description || `Tous les articles « ${x.r.nom} » de VeVe France, du plus récent au plus ancien.`} />

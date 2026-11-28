@@ -28,17 +28,20 @@ for (const f of pages) {
   if (titres.length !== 1) d(`${titres.length} balises <title>`);
   if (!/<html lang="fr-FR"/.test(h)) d('lang différent de fr-FR');
   const can = un(h, /<link rel="canonical" href="([^"]+)"/);
-  if (!can || !/^https:\/\/vevefrance\.fr\//.test(can)) d(`canonique absente ou hors https://vevefrance.fr/ (${can})`);
   const rob = un(h, /<meta name="robots" content="([^"]+)"/) || '';
+  // Page en noindex voulue (étiquettes, comme Rank Math) : ni canonique ni max-image-preview
+  const sansIndex = /noindex/.test(ESSAI ? (un(h, /<meta name="robots-prod" content="([^"]+)"/) || '') : rob);
+  if (!sansIndex && (!can || !/^https:\/\/vevefrance\.fr\//.test(can))) d(`canonique absente ou hors https://vevefrance.fr/ (${can})`);
+  if (sansIndex && can) d('canonique sur une page en noindex');
   if (ESSAI) {
     // Essai : tout en noindex (A.10), la valeur de production gardée à côté
     if (rob !== 'noindex, nofollow') d("essai : page sans noindex");
     const prod = un(h, /<meta name="robots-prod" content="([^"]+)"/) || '';
-    if (!/max-image-preview:large/.test(prod)) d('robots de production sans max-image-preview:large');
+    if (!sansIndex && !/max-image-preview:large/.test(prod)) d('robots de production sans max-image-preview:large');
   } else {
     // Production : aucune trace de l'essai (contrôle anti-noindex, A.10)
     if (/name="robots-prod"|content="noindex, nofollow"/.test(h)) d("réglage de l'ESSAI présent sur une page de production");
-    if (!/max-image-preview:large/.test(rob)) d('robots sans max-image-preview:large');
+    if (!sansIndex && !/max-image-preview:large/.test(rob)) d('robots sans max-image-preview:large');
     if (/\[à compléter/.test(h)) d('brouillon « [à compléter …] » encore présent');
   }
   // Une seule H1 de page. Les H1 écrits DANS le texte d'un ancien article sont
