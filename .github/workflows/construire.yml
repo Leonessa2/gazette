@@ -169,6 +169,12 @@ jobs:
           SHEET_SCRAPEUR_ID: ${{ secrets.SHEET_SCRAPEUR_ID || vars.SHEET_SCRAPEUR_ID }}
           TRADUCTION_DEPUIS: ${{ vars.TRADUCTION_DEPUIS }}
           TRADUCTION_MAX: ${{ vars.TRADUCTION_MAX }}
+          # Moteur : Google (=GOOGLETRANSLATE du Sheet privé, gratuit) d'abord,
+          # Argos en secours ; TRADUCTION_MOTEUR = argos pour s'en passer.
+          TRADUCTION_MOTEUR: ${{ vars.TRADUCTION_MOTEUR }}
+          # AAAA-MM-JJ : retraduit les articles déjà publiés modifiés avant
+          # cette date (même adresse), une seule fois.
+          TRADUCTION_REFAIRE: ${{ vars.TRADUCTION_REFAIRE }}
           # Écrit dans l'onglet « Traductions » seulement pour le vrai site ;
           # sur l'essai, les articles servent à cette construction seulement.
           TRADUCTION_ECRIRE: ${{ env.VRAI == 'true' && 'oui' || 'non' }}

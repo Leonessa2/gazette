@@ -7,7 +7,9 @@
 #
 # - Source : onglet 📝C-BLOG du Sheet du Scrapeur (CONTRAT.md, section 4),
 #   lu seulement. Clé = colonne url (jamais changée).
-# - Traduction : Argos Translate (logiciel libre, hors ligne), anglais → français,
+# - Traduction : Google, par la formule =GOOGLETRANSLATE du Sheet privé (gratuit,
+#   sans clé de plus : celle du Scrapeur), dans un onglet de travail retiré à la
+#   fin ; Argos Translate (logiciel libre, hors ligne) en secours, anglais → français,
 #   sur la machine de GitHub. Mots du métier protégés (drop, floor, Common…).
 # - Nouveaux articles seulement : parus à partir de TRADUCTION_DEPUIS
 #   (AAAA-MM-JJ) ; au plus TRADUCTION_MAX par passage.
@@ -24,7 +26,8 @@
 #
 # Usage : python outils/traduire_blog.py
 #   variables : GOOGLE_SERVICE_ACCOUNT_JSON, SHEET_ID (VeVe France),
-#   SHEET_SCRAPEUR_ID, TRADUCTION_DEPUIS, TRADUCTION_MAX, TRADUCTION_ECRIRE
+#   SHEET_SCRAPEUR_ID, TRADUCTION_DEPUIS, TRADUCTION_MAX, TRADUCTION_ECRIRE,
+#   TRADUCTION_MOTEUR (argos = sans Google), TRADUCTION_REFAIRE (AAAA-MM-JJ)
 #   essai hors ligne : --source fichier.json --articles articles.json
 import argparse
 import datetime as dt
@@ -130,22 +133,76 @@ def date_source(v):
 
 
 # -------------------------------------------------------------- traduction
+class Google:
+    """Traduction Google gratuite, sans clé ni carte : la formule
+    =GOOGLETRANSLATE du Sheet privé de VeVe France, dans un onglet de travail
+    créé pour le passage puis retiré. Une cellule vide ou en erreur = ce
+    morceau passe par Argos (jamais d'arrêt)."""
+    def __init__(self, sh):
+        self.sh, self.ws, self.sep = sh, None, ','
+
+    def lot(self, textes):
+        import time
+        n = len(textes)
+        if not n:
+            return []
+        if self.ws is None:
+            nom = f'trad-travail-{os.environ.get("GITHUB_RUN_ID", "essai")}'
+            self.ws = onglet(self.sh, nom) or self.sh.add_worksheet(nom, rows=n + 20, cols=2)
+        ws = self.ws
+        if ws.row_count < n:
+            ws.add_rows(n - ws.row_count + 20)
+        ws.batch_clear(['A:B'])
+        ws.update([[t[:45000]] for t in textes], 'A1', value_input_option='RAW')
+        v = [''] * n
+        for sep in [self.sep] + [x for x in ',;' if x != self.sep]:  # séparateur selon la langue du Sheet
+            ws.update([[f'=GOOGLETRANSLATE(A{i + 1}{sep}"en"{sep}"fr")'] for i in range(n)], 'B1', value_input_option='USER_ENTERED')
+            for _ in range(45):
+                time.sleep(2)
+                lu = ws.get(f'B1:B{n}')
+                v = [(r[0] if r else '') for r in lu] + [''] * (n - len(lu))
+                if v[0].startswith(('#ERROR', '#NAME', '#ERREUR', '#NOM')):
+                    break
+                if all(x and not x.startswith(('Loading', 'Chargement')) for x in v):
+                    self.sep = sep
+                    return [('' if x.startswith('#') else x) for x in v]
+            else:
+                break
+        return [('' if x.startswith(('#', 'Loading', 'Chargement')) else x) for x in v]
+
+    def fermer(self):
+        if self.ws is not None:
+            try:
+                self.sh.del_worksheet(self.ws)
+            except Exception:
+                pass
+            self.ws = None
+
+
 class Traducteur:
-    def __init__(self):
-        import argostranslate.package as pk
-        import argostranslate.translate as tr
-        if not any(p.from_code == 'en' and p.to_code == 'fr' for p in pk.get_installed_packages()):
-            pk.update_package_index()
-            dispo = [p for p in pk.get_available_packages() if p.from_code == 'en' and p.to_code == 'fr']
-            if not dispo:
-                raise RuntimeError('modèle anglais → français introuvable')
-            pk.install_from_path(dispo[0].download())
-        self.tr = tr
+    def __init__(self, google=None):
+        self.google = google
+        self._tr = None
+        self.moteurs = Counter()
         self.connus = set()  # noms propres de l'article en cours (voir noms())
         self.propres = set()  # mots à majuscule de l'article (noms propres)
         self.jetons = {}
         for i, m in enumerate(sorted(GARDER, key=len, reverse=True)):
             self.jetons[m] = f'Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x'
+
+    @property
+    def tr(self):
+        if self._tr is None:  # Argos chargé seulement s'il sert (secours de Google)
+            import argostranslate.package as pk
+            import argostranslate.translate as tr
+            if not any(p.from_code == 'en' and p.to_code == 'fr' for p in pk.get_installed_packages()):
+                pk.update_package_index()
+                dispo = [p for p in pk.get_available_packages() if p.from_code == 'en' and p.to_code == 'fr']
+                if not dispo:
+                    raise RuntimeError('modèle anglais → français introuvable')
+                pk.install_from_path(dispo[0].download())
+            self._tr = tr
+        return self._tr
 
     def phrases(self, s):
         """Traduit phrase par phrase : une phrase trop longue (titre recollé)
@@ -191,6 +248,39 @@ class Traducteur:
                         self.connus.add(v)
 
     def __call__(self, texte, titre=False):
+        return self.lot([(texte, titre)])[0]
+
+    def lot(self, morceaux):
+        """Traduit une liste de (texte, titre) : Google d'abord (tout l'article
+        d'un coup), Argos pour chaque morceau que Google n'a pas rendu entier."""
+        preps = [self.prep(t, ti) for t, ti in morceaux]
+        a_trad = [i for i, (s, ctx) in enumerate(preps) if ctx is not None]
+        sortie = {}
+        if self.google is not None and a_trad:
+            try:
+                res = self.google.lot([preps[i][0] for i in a_trad])
+            except Exception as e:
+                note(f'  Google indisponible ({type(e).__name__}) : Argos pour ce passage')
+                self.google, res = None, []
+            for i, r in zip(a_trad, res):
+                s = preps[i][0]
+                jetons = set(re.findall(r'Zq[a-z0-9]+x', s))
+                ok = r.strip() and all(re.search(j, r, re.I) for j in jetons) and 0.6 * len(s) <= len(r) <= 2.2 * len(s) + 20
+                if ok:
+                    sortie[i] = r
+                    self.moteurs['google'] += 1
+        out = []
+        for i, (s, ctx) in enumerate(preps):
+            if ctx is None:
+                out.append(s)
+                continue
+            if i not in sortie:
+                sortie[i] = self.phrases(s)
+                self.moteurs['argos'] += 1
+            out.append(self.fin(sortie[i], ctx))
+        return out
+
+    def prep(self, texte, titre=False):
         s = texte
         for m, r in REMPLACER.items():
             s = re.sub(rf'\b{m}\b', r, s)
@@ -204,7 +294,7 @@ class Traducteur:
             noms[k] = m.group(0)
             return k
         if not titre and len(s) <= 60 and len(s.split()) <= 9 and re.search(r'#\d', s) and not re.search(r'[.!?·]', s):
-            return texte.strip()  # ligne de liste « Star Wars: The Book of Boba Fett #6 » : titre d'œuvre gardé
+            return texte.strip(), None  # ligne de liste « Star Wars: The Book of Boba Fett #6 » : titre d'œuvre gardé
         def garder_txt(v):
             k = f'Zqn{len(noms):02d}x'
             noms[k] = v
@@ -229,7 +319,10 @@ class Traducteur:
             # les autres mots (« Trailer », « Reveals », « Covers ») sont baissés
             s = re.sub(r'\b([A-Z])([a-z]{2,})\b', lambda m: m.group(0) if m.group(0) in self.propres else m.group(1).lower() + m.group(2), s)
             s = re.sub(r'(?<=[a-z]-)([A-Z])([a-z])\b', lambda m: m.group(1).lower() + m.group(2), s)  # « team-Up » → « team-up »
-        out = self.phrases(s)
+        return s, {'noms': noms, 'fixes': fixes, 'titre': titre, 'texte': texte}
+
+    def fin(self, out, ctx):
+        noms, fixes, titre, texte = ctx['noms'], ctx['fixes'], ctx['titre'], ctx['texte']
         for m, j in self.jetons.items():
             out = re.sub(j, m, out, flags=re.I)
         for k, v in noms.items():
@@ -317,8 +410,8 @@ def traduire_article(src, trad):
     if paras and paras[0].strip().lower().rstrip('.') == src['title'].strip().lower().rstrip('.'):
         paras = paras[1:]  # le titre répété en tête (déjà le H1)
     trad.noms(paras)
-    fr = [trad(p) for p in paras]
-    titre = trad(src['title'], titre=True).rstrip('.')
+    tout = trad.lot([(p, False) for p in paras] + [(src['title'], True)])
+    fr, titre = tout[:-1], tout[-1].rstrip('.')
     # Qualité : pas trop courte, pas restée en anglais
     l_en, l_fr = sum(map(len, paras)), sum(map(len, fr))
     identiques = sum(1 for a, b in zip(paras, fr) if a.strip().lower() == b.strip().lower() and len(a) > 30)
@@ -374,7 +467,23 @@ def lignes(ws):
 
 
 # -------------------------------------------------------------- programme
-def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant):
+def champs(res, s, quand):
+    """Champs d'un article traduit (sans l'adresse ni la date de publication)."""
+    corps = ' '.join(p for p in res['paras'] if not intertitre(p)) or ' '.join(res['paras'])
+    ru = RUBRIQUE.get(str(s.get('category', '')).strip().lower(), 'veve')
+    t = res['titre']
+    titre_seo = t + MARQUE if len(t + MARQUE) <= 60 else t if len(t) <= 65 else t[:65].rsplit(' ', 1)[0].rstrip(' ,;:-')
+    img = s.get('image_url', '') if str(s.get('image_url', '')).startswith('https://') else ''
+    return corps, {
+        'type': 'article', 'publie': 'VRAI', 'titre': t, 'titre_seo': titre_seo,
+        'description': couper(corps, 155), 'robots': ROBOTS, 'date_modification': quand,
+        'categorie_principale': ru, 'categories': '|'.join(dict.fromkeys([ru, 'veve'])), 'etiquettes': '',
+        'image': img, 'image_alt': t if img else '', 'auteur': 'VeVeFrance', 'extrait': couper(corps, 200),
+        'contenu_html': en_html(res['paras']), 'source': 'traduction_auto', 'lien_original': s['url'],
+    }
+
+
+def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant, google=None, refaire=''):
     if a.source:
         source = json.load(open(a.source, encoding='utf-8'))
     else:
@@ -410,9 +519,9 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
     cands.sort(key=lambda x: x[0])
     note(f'Nouveaux articles à traduire (depuis le {depuis}) : {len(cands)} ; ce passage : {min(len(cands), maxi)} au plus.')
 
-    nouveaux = []
+    nouveaux, trad = [], None
     if cands:
-        trad = Traducteur()
+        trad = Traducteur(google)
         for d, s in cands:
             if len(nouveaux) >= maxi:
                 break
@@ -431,25 +540,46 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
                 continue
             adresse = slugifier(res['titre'], adresses)
             adresses.add(adresse)
-            corps = ' '.join(p for p in res['paras'] if not intertitre(p)) or ' '.join(res['paras'])
-            ru = RUBRIQUE.get(str(s.get('category', '')).strip().lower(), 'veve')
             quand = maintenant.isoformat()
-            t = res['titre']
-            titre_seo = t + MARQUE if len(t + MARQUE) <= 60 else t if len(t) <= 65 else t[:65].rsplit(' ', 1)[0].rstrip(' ,;:-')
-            img = s.get('image_url', '') if str(s.get('image_url', '')).startswith('https://') else ''
+            corps, ch = champs(res, s, quand)
             ligne = {k: '' for k in tete}
-            ligne.update({
-                'adresse': adresse, 'type': 'article', 'publie': 'VRAI', 'titre': res['titre'], 'titre_seo': titre_seo,
-                'description': couper(corps, 155), 'canonique': 'https://vevefrance.fr' + adresse, 'robots': ROBOTS,
-                'date_publication': quand, 'date_modification': quand, 'categorie_principale': ru,
-                'categories': '|'.join(dict.fromkeys([ru, 'veve'])), 'etiquettes': '', 'image': img,
-                'image_alt': res['titre'] if img else '', 'auteur': 'VeVeFrance', 'extrait': couper(corps, 200),
-                'contenu_html': en_html(res['paras']), 'source': 'traduction_auto', 'lien_original': s['url'],
-            })
+            ligne.update(ch)
+            ligne.update({'adresse': adresse, 'canonique': 'https://vevefrance.fr' + adresse, 'date_publication': quand})
             nouveaux.append(ligne)
             bardeaux_trad.append(b)
             recents.append(m)
             note(f'  traduit : {s["url"]} → {adresse} ({len(corps)} caractères)')
+
+    # 4. Retraduction des articles déjà publiés (TRADUCTION_REFAIRE = AAAA-MM-JJ :
+    #    ceux modifiés avant cette date). Même adresse, même date de publication :
+    #    seul le texte change. Une retraduction ratée garde l'ancienne version.
+    refaits = []
+    if refaire:
+        trad = trad or Traducteur(google)
+        for i, r in enumerate(reserve):
+            if len(refaits) >= max(maxi, 10):
+                break
+            if r.get('source') != 'traduction_auto' or str(r.get('date_modification', ''))[:10] >= refaire:
+                continue
+            s = par_url.get(norm(r.get('lien_original')))
+            if not s:
+                note(f'  retraduction impossible (article absent de la source) : {r.get("adresse")}')
+                continue
+            res, pourquoi = traduire_article(s, trad)
+            if not res:
+                note(f'  retraduction écartée ({pourquoi}), ancienne version gardée : {r.get("adresse")}')
+                continue
+            _, ch = champs(res, s, maintenant.isoformat())
+            r.update(ch)
+            refaits.append(i)
+            note(f'  retraduit : {r.get("adresse")}')
+        if refaits and ecrire and ws_res is not None:
+            tete_res = [h.strip() for h in ws_res.row_values(1)]
+            for i in refaits:
+                ws_res.update([[reserve[i].get(k, '') for k in tete_res]], f'A{i + 2}', value_input_option='RAW')
+            note(f'{len(refaits)} article(s) retraduit(s) dans l\'onglet « {ONGLET_RESERVE} ».')
+    if trad is not None:
+        note(f'Moteurs : {dict(trad.moteurs)} (morceaux traduits par Google / par Argos).')
 
     if nouveaux and ecrire:
         if ws_res is None:
@@ -476,7 +606,11 @@ def main():
 
     # 1. La réserve d'abord : même si la traduction échoue, les articles déjà
     #    traduits restent dans la construction (fichier écrit à la fin).
-    reserve, ws_res, nouveaux, erreur = [], None, [], None
+    refaire = os.environ.get('TRADUCTION_REFAIRE', '').strip()
+    if refaire and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', refaire):
+        note('TRADUCTION_REFAIRE ignorée (attendu : AAAA-MM-JJ)')
+        refaire = ''
+    reserve, ws_res, nouveaux, erreur, google = [], None, [], None, None
     if a.source:
         site = json.load(open(a.articles, encoding='utf-8'))
         site = site['records'] if isinstance(site, dict) else site
@@ -485,13 +619,18 @@ def main():
         sh = ouvrir(os.environ['SHEET_ID'], 'Sheet de VeVe France')
         tete, site = lignes(onglet(sh, 'Articles'))
         ws_res = onglet(sh, ONGLET_RESERVE)
+        if os.environ.get('TRADUCTION_MOTEUR', 'google').strip().lower() != 'argos':
+            google = Google(sh)
         if ws_res is not None:
             reserve = lignes(ws_res)[1]
     try:
-        nouveaux, ws_res = traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant)
+        nouveaux, ws_res = traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant, google, refaire)
     except Exception as e:  # jamais d'arrêt de la construction pour la traduction
         erreur = e
         note(f'::warning title=Traduction du blog::{type(e).__name__} : {e}. Rien de nouveau publié ce passage ; les articles déjà traduits restent.')
+    finally:
+        if google is not None:
+            google.fermer()
 
     # 2. Fichier pour la construction (réserve + articles du passage)
     tous = reserve + nouveaux

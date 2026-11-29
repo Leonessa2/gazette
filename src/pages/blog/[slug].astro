@@ -38,9 +38,9 @@ const html = String(a.contenu_html || '').replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2
   return `<h2${at} id="${id}">${inner}</h2>`;
 });
 const lienPartage = a.canonique || SITE + a.adresse;
-// Lot 6 : article repris du blog VeVe (outils/traduire_blog.py) : seul le lien
-// vers l'original est affiché, sans autre mention (demande de Preda, 29/11)
-const auto = a.source === 'traduction_auto' && /^https:\/\//.test(a.lien_original || '');
+// Lot 6 : article repris du blog VeVe (outils/traduire_blog.py) : aucune mention
+// affichée (demande de Preda, 29/11) ; l'original reste dans les données
+// structurées (isBasedOn, src/lib/seo.mjs).
 import Figurine from '../../components/Figurine.astro';
 import { figurines } from '../../lib/accueil.mjs';
 const figMini = figurines(1, 2)[0];
@@ -71,7 +71,6 @@ const figMini = figurines(1, 2)[0];
     {image && <figure class="post-hero"><Photo src={a.image} srcset={a.image_srcset || undefined} sizes={a.image_srcset ? sizes : undefined} alt={image.alt} width={a.image_largeur || undefined} height={a.image_hauteur || undefined} fetchpriority="high" decoding="async" /></figure>}
     <div class="post-grid">
       <div class="post-body">
-        {auto && <p class="source-vo">Article original publié par VeVe : <a href={a.lien_original} rel="noopener">{a.lien_original.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '')}</a></p>}
         <Fragment set:html={html} />
         {a.etiquettes.length > 0 && <div class="post-tags">{a.etiquettes.map((t) => <a href={`/blog/tag/${t}/`}>{nomEtiquette(t)}</a>)}</div>}
         <Parrainage />
