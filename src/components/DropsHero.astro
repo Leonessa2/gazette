@@ -79,6 +79,11 @@ const img = (src, extra = {}) => ({ src, alt: '', loading: 'lazy', decoding: 'as
     const v = vueDrops(d, new Date());
     const t = document.getElementById('vf-drop-titre'), x = document.getElementById('vf-drop-texte'), c = document.getElementById('vf-drop-cartes');
     if (t) t.innerHTML = v.titre; if (x) x.innerHTML = v.texte; if (c) c.innerHTML = v.cartes.map(carteHtml).join('');
-    document.dispatchEvent(new Event('vf-drops-prets'));
+    // Aucun drop à venir (ou heure dépassée) : le diaporama s'ouvre sur une
+    // autre diapositive (Classements, sinon Club) ; Drops reste dans la boucle.
+    if (!v.cartes.some((k) => k.now)) {
+      const autre = () => { const b = document.querySelector('.sl-nav button[data-go="2"]') || document.querySelector('.sl-nav button[data-go="1"]'); if (b) b.click(); };
+      if (document.readyState === 'complete') setTimeout(autre, 0); else addEventListener('load', autre);
+    }
   } catch (e) { /* la version construite reste affichée */ }
 </script>

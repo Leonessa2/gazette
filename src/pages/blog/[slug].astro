@@ -5,7 +5,6 @@
 // fil d'Ariane, « À lire aussi » rétabli (SEO-EXIGENCES A et D bis).
 import Base from '../../layouts/Base.astro';
 import Ariane from '../../components/Ariane.astro';
-import Bannieres from '../../components/Bannieres.astro';
 import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
 import Photo from '../../components/Photo.astro';
 import Parrainage from '../../components/Parrainage.astro';
@@ -77,7 +76,6 @@ const lienPartage = a.canonique || SITE + a.adresse;
       </aside>
     </div>
   </article>
-  <Bannieres variante="vv-bn-article" />
   {aussi.length > 0 && <>
     <div class="h-sec"><h2>À lire aussi</h2></div>
     <section class="cards3">
