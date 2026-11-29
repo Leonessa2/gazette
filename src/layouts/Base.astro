@@ -16,6 +16,7 @@ import '../styles/site.css';
 import { SITE, urlImage } from '../lib/donnees.mjs';
 import { srcsetWebp } from '../lib/webp.mjs';
 import { MARQUE, IMAGE_DEFAUT, jsonLd } from '../lib/seo.mjs';
+import { omi, prixOmi, variation, sens } from '../lib/accueil.mjs';
 
 const { titre, description = '', canonique, robots, og = {}, ld = null, page = 'page', precharger = null } = Astro.props;
 // Sur l'essai (essai.vevefrance.fr), toutes les pages sont en noindex (A.10) ;
@@ -32,6 +33,8 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
 // remplacée au chargement par le jour du lecteur (heure de Paris).
 const fmtDate = (d) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).format(d); return t.charAt(0).toUpperCase() + t.slice(1); };
 const dateJour = fmtDate(new Date());
+// Cours de l'OMI (CONTRAT.md v5, release cours-omi) ; absent = rien d'affiché
+const o = omi();
 ---
 <!doctype html>
 <html lang="fr-FR" prefix="og: https://ogp.me/ns#">
@@ -97,6 +100,7 @@ const dateJour = fmtDate(new Date());
   <div class="in">
     <span class="date" id="vf-date">{dateJour}</span><span class="sep"></span>
     <a href="/blog/" class={lienActif('/blog/')}>Actualités</a><a href="/veve-tracker/">Drops</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">Marché</a><a href="/blog/category/veve/intemporelsveve/">Guides</a><a href="/veve-blog/" class={lienActif('/veve-blog/')}>Blog</a><a href="/veve-mediatech/">Vidéos</a><a href="/veve-wiki/">Vevepedia</a><a href="/veve-museum/">Museum</a>
+    {o && <a class={`omi ${sens(o.variation)}`} href="/omi/">OMI {prixOmi(o.prix)} <b>{variation(o.variation)}</b></a>}
   </div>
 </nav>
 
@@ -131,6 +135,7 @@ const dateJour = fmtDate(new Date());
   <div class="chips"><a href="/blog/">Tous les articles</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/">Blog</a></div>
   <h6>Accès</h6>
   <div class="chips"><a href="/veve-feed/">Veve Feed</a><a href="/veve-museum/">Museum</a><a href="/veve-mediatech/">Médiathèque</a><a href="/veve-wiki/">Wiki</a><a href="/veve-tracker/">Tracker</a></div>
+  {o && <a class={`omi-d ${sens(o.variation)}`} href="/omi/"><span>OMI {prixOmi(o.prix)}</span><b>{variation(o.variation)}</b></a>}
   <a class="d-start" href="/inscription/"><span class="gem" aria-hidden="true">✦</span><span><b>Débuter sur VeVe</b><small>Un collectible offert aux nouveaux inscrits</small></span><em>→</em></a>
   <a class="btn-d" href="/veve-club/">Rejoindre le Club</a>
 </aside>

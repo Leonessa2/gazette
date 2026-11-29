@@ -21,11 +21,12 @@
   }
   document.addEventListener('keydown',e=>{if(q&&e.key==='/'&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();q.focus()}});
 
-  // Comptes à rebours vers 17 h
-  const cds=document.querySelectorAll('[data-cd]');
-  if(cds.length){
-    const tick=()=>{const n=new Date(),t=new Date(n);t.setHours(17,0,0,0);if(t<=n)t.setDate(t.getDate()+1);
-      const d=Math.floor((t-n)/1000),p=x=>String(x).padStart(2,'0');const v=p(Math.floor(d/3600))+':'+p(Math.floor(d%3600/60))+':'+p(d%60);cds.forEach(c=>c.textContent=v)};
+  // Comptes à rebours : vers l'heure du drop (data-cd = date et heure UTC) ;
+  // les cartes peuvent être recalculées après le chargement, on les relit à chaque seconde
+  if(document.querySelector('.stage-slides')){
+    const p=x=>String(x).padStart(2,'0');
+    const tick=()=>{const n=Date.now();document.querySelectorAll('[data-cd]').forEach(c=>{const t=Date.parse(c.dataset.cd);if(!t)return;
+      const d=Math.max(0,Math.floor((t-n)/1000));c.textContent=d?p(Math.floor(d/3600))+':'+p(Math.floor(d%3600/60))+':'+p(d%60):'en cours'})};
     tick();setInterval(tick,1000);
   }
 

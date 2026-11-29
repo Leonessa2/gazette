@@ -7,6 +7,10 @@ import Base from '../layouts/Base.astro';
 import CarteArticle from '../components/CarteArticle.astro';
 import Acces from '../components/Acces.astro';
 import Bannieres from '../components/Bannieres.astro';
+import DropsHero from '../components/DropsHero.astro';
+import Classements from '../components/Classements.astro';
+import OmiMini from '../components/OmiMini.astro';
+import { drops, classements } from '../lib/accueil.mjs';
 import { contenu, rubrique, resume, dateFr, minutes, vignette, SITE } from '../lib/donnees.mjs';
 import Photo from '../components/Photo.astro';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
@@ -15,33 +19,42 @@ const p = pages.find((x) => x.adresse === '/') || {};
 const une = articles[0];
 const ru = rubrique(une);
 const suite = articles.slice(1, 5);
-const actus = articles.slice(5, 17);
+// Données du Scrapeur (CONTRAT.md v5) : avec des drops, l'accueil suit la
+// maquette V14 (diaporama) ; sans, il garde « À la une » (rien ne manque).
+const lesDrops = drops();
+const tops = classements();
+const avecDrops = lesDrops.length > 0;
+const actus = avecDrops ? articles.slice(0, 12) : articles.slice(5, 17);
+const H1 = "VeVe France · l'actualité VeVe en français";
 const blog = articles.filter((a) => a.categories.includes('redac')).slice(0, 3);
 const url = p.canonique || `${SITE}/`;
 const titre = p.titre_seo || 'VeVe France';
 ---
 <Base titre={titre} description={p.description} canonique={url} robots={p.robots || ROBOTS_INDEX} page="accueil"
   ld={graphePage({ url, nom: titre, description: p.description, article: { publie: p.date_publication, modifie: p.date_modification } })}
-  precharger={une.image ? { src: une.image, srcset: une.image_srcset, sizes: '(max-width: 760px) 100vw, 800px' } : null}>
+  precharger={!avecDrops && une.image ? { src: une.image, srcset: une.image_srcset, sizes: '(max-width: 760px) 100vw, 800px' } : null}>
 <main class="in">
+  {avecDrops ? <DropsHero drops={lesDrops} classements={tops} h1={H1} /> : <>
   <section class="blog-hero">
     <a class={`bh-feat ${ru.classe}`} href={une.adresse}>
       <span class="ph">{une.image && <Photo src={une.image} srcset={une.image_srcset || undefined} sizes="(max-width: 760px) 100vw, 800px" alt={une.image_alt || ''} width={une.image_largeur || undefined} height={une.image_hauteur || undefined} fetchpriority="high" />}</span>
       <span class="bh-copy"><span class={`tag solid ${ru.classe}`}>À la une</span><b>{une.titre}</b>{resume(une) && <span class="ex">{resume(une)}</span>}<span class="by"><time datetime={une.date_publication}>{dateFr(une.date_publication)}</time> · {minutes(une.mots)} min</span></span>
     </a>
     <div class="bh-side">
-      <h1 class="kick">VeVe France · l'actualité VeVe en français</h1>
+      <h1 class="kick">{H1}</h1>
       <ol class="top5">
         {suite.map((a, i) => <li><a href={a.adresse}><span class="n">{i + 1}</span>{vignette(a) && <Photo src={vignette(a)} alt="" width="768" height="432" loading="lazy" decoding="async" />}<span><b>{a.titre}</b><small>{dateFr(a.date_publication)}</small></span></a></li>)}
       </ol>
     </div>
   </section>
+  </>}
   <Acces />
   <a class="start-band sans-fig" href="/inscription/">
     <span class="sb-tx"><span class="sb-k"><span class="gem" aria-hidden="true">✦</span>Nouveau sur VeVe&nbsp;?</span><b>Débute ta collection avec un collectible offert*</b><small>Le guide pas à pas : inscription, sécurité, premiers pas et vocabulaire.</small></span>
     <span class="sb-go">Suivre le guide <em>→</em></span>
   </a>
   <Bannieres variante="vv-bn-large" />
+  <Classements comics={tops.comics} collectibles={tops.collectibles} jour={tops.jour} />
   <div class="h-sec" id="actus">
     <h2>Actualités</h2><a class="lnk" href="/blog/">Tout voir →</a>
     <div class="tabs" role="group" aria-label="Filtrer par catégorie">
@@ -61,6 +74,7 @@ const titre = p.titre_seo || 'VeVe France';
       <a class="more" href="/blog/page/2/">Plus d'articles</a>
     </div>
     <aside class="side">
+      <OmiMini />
       <div class="club-card glow">
         <h4>Rejoins les collectionneurs du Club VeVe France</h4>
         <ul class="perks-mini"><li>Alertes drops</li><li>Lives et entraide</li><li>Showrooms de la communauté</li></ul>

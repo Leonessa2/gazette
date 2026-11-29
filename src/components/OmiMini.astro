@@ -1,0 +1,15 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/OmiMini.astro (29/11/2026)
+// Cours de l'OMI en colonne de droite (maquette V14) : release cours-omi du
+// Scrapeur (CONTRAT.md v5). Absent = rien d'affiché.
+import { omi, prixOmi, variation, sens, courbe } from '../lib/accueil.mjs';
+const o = omi();
+const d = o ? courbe(o.serie) : '';
+const v = o ? variation(o.variation) : '';
+const label = o ? `Cours de l'OMI : ${prixOmi(o.prix).replace(' $', ' dollar')}${o.variation !== null ? `, ${o.variation >= 0 ? 'en hausse' : 'en baisse'} de ${v.slice(2)} sur 7 jours` : ''}` : '';
+---
+{o && <a class="omi-mini" href="/omi/" aria-label={label}>
+  <span class="lb">OMI</span><span class="v">{prixOmi(o.prix)}</span>
+  {d ? <svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d={d} fill="none" stroke={o.variation !== null && o.variation < 0 ? 'var(--rouge)' : 'var(--vert)'} stroke-width="1.6" /></svg> : <span></span>}
+  <span class={sens(o.variation)}>{v}</span>
+</a>}

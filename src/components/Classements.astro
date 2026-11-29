@@ -1,0 +1,21 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Classements.astro (29/11/2026)
+// « Classements du moment » (maquette V14) : release classements du Scrapeur
+// (CONTRAT.md v5) — plus fortes hausses du floor sur 7 jours, au moins
+// 5 ventes réelles. Liste vide = bloc masqué.
+import { dollars, variation, sens } from '../lib/accueil.mjs';
+const { comics = [], collectibles = [], jour = '' } = Astro.props;
+const MARKET = 'https://veveprice.com/market/';
+const date = /^\d{4}-\d{2}-\d{2}$/.test(jour) ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${jour}T12:00:00Z`)) : '';
+const col = (id, titre, l, fig) => ({ id, titre, l, fig });
+const cols = [col('tc', 'Top comics', comics, false), col('tk', 'Top collectibles', collectibles, true)].filter((c) => c.l.length);
+---
+{cols.length > 0 && <>
+  <div class="h-sec" id="tops"><h2>Classements du moment</h2><a class="lnk" href={MARKET}>Tous les prix sur VeVe Price →</a></div>
+  <section class="tops">
+    {cols.length > 1 && <div class="tops-tabs tabs" role="group" aria-label="Choisir le classement">{cols.map((c, i) => <button type="button" data-top={c.id} aria-pressed={i === 0 ? 'true' : 'false'}>{c.titre}</button>)}</div>}
+    {cols.map((c) => <div class="top-col" id={c.id}><h3>{c.titre} <small>7 jours{date && ` · au ${date}`}</small></h3><ol class="rank-list">
+      {c.l.map((t) => <li><a href={MARKET}><span class="rn">{t.rang}</span><span class={`ri${c.fig ? ' fig' : ''}`}><img src={t.image} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span><span class="rt"><b>{t.nom}</b><small>{[t.marque, t.rarete].filter(Boolean).join(' · ')}</small></span><span class="rm"><b>{dollars(t.floor)}</b><span class={`vr ${sens(t.variation)}`}>{variation(t.variation)}</span></span></a></li>)}
+    </ol></div>)}
+  </section>
+</>}

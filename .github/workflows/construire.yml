@@ -116,14 +116,26 @@ jobs:
           sed -i "s/SHEET_ID_ICI/$SHEET_ID/" sites/vevefrance/manifest.yml
           python moteur/editorial/lire_sheet.py --site vevefrance
 
-      # Bannières VeVe du moment (CONTRAT.md v2, section 5 : release
-      # « bannieres » de Leonessa2/jetonveve, remplacée chaque jour). Simple
-      # décor : fichier absent ou vide = emplacement masqué, la construction
-      # continue.
-      - name: Prendre les bannières VeVe (facultatif)
+      # Données VeVe de l'accueil publiées par le Scrapeur dans les releases de
+      # Leonessa2/jetonveve (CONTRAT.md v2 et v5, remplacées chaque jour) :
+      # bannières, drops, cours de l'OMI, classements. Simple décor : fichier
+      # absent ou vide = bloc masqué, la construction continue.
+      - name: Prendre les données VeVe du Scrapeur (facultatif)
         if: inputs.contenu == 'sheet'
         run: |
           mkdir -p .donnees
+          # CONTRAT.md v5 (sections 6 à 8) : drops, cours de l'OMI, classements.
+          # Fichier absent ou illisible = bloc masqué, la construction continue.
+          R=https://github.com/Leonessa2/jetonveve/releases/download
+          for f in drops/drops.csv cours-omi/omi.json cours-omi/omi.csv classements/classements.csv classements/classements.json; do
+            if curl -fsSL --retry 2 -m 30 -o ".donnees/$(basename $f)" "$R/$f"; then
+              echo "$f : $(wc -c < .donnees/$(basename $f)) octets"
+            else
+              rm -f ".donnees/$(basename $f)"
+              echo "::notice title=Donnée absente::$f illisible, bloc masqué."
+            fi
+          done
+          # Bannières (CONTRAT.md v2, section 5)
           if curl -fsSL --retry 2 -m 30 -o .donnees/bannieres.csv \
                https://github.com/Leonessa2/jetonveve/releases/download/bannieres/bannieres.csv; then
             # Vitesse du site : une bannière dont l'image dépasse 1 Mo est écartée.

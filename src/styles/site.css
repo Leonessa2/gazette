@@ -59,3 +59,7 @@ picture{display:contents}picture>source{display:none}
 .post-body .ref-box .ref-btn{color:#fff}
 .post-body .ref-box .ref-more{color:var(--soft)}
 .post-body .ref-box .ref-more:hover{color:#fff}
+/* Données du Scrapeur (CONTRAT.md v5) : cours de l'OMI en baisse en rouge
+   (la maquette ne prévoyait que la hausse) ; H1 de l'accueil dans le diaporama */
+.sub .omi.down b,.drawer .omi-d.down b,.omi-mini .down{color:var(--rouge);font-weight:600}
+.drops h1.kick{margin:0}

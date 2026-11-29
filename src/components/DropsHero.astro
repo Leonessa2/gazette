@@ -1,0 +1,84 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/DropsHero.astro (29/11/2026)
+// Diaporama de l'accueil (maquette V14) : Drops / Club / Classements, avec
+// les vraies données du Scrapeur (CONTRAT.md v5 : drops, classements).
+// Images VeVe affichées sans être stockées. Titre et cartes recalculés dans
+// le navigateur au chargement (heure de Paris), voir src/lib/drops-vue.mjs.
+import { vueDrops, carteHtml } from '../lib/drops-vue.mjs';
+import { dollars, variation, sens } from '../lib/accueil.mjs';
+const { drops = [], classements = { comics: [], collectibles: [] }, h1 } = Astro.props;
+const vue = vueDrops(drops);
+const uniq = (l) => [...new Set(l.filter(Boolean))];
+const couvertures = uniq(drops.filter((d) => d.type === 'comic').map((d) => d.image)).slice(-10);
+const mur = couvertures.length >= 4 ? couvertures : uniq([...couvertures, ...drops.map((d) => d.image)]).slice(0, 10);
+const cols = [0, 1, 2, 3, 4].map((c) => { const l = [0, 1, 2, 3].map((k) => mur[(c * 2 + k * 3) % mur.length]); return [...l, ...l]; });
+const vitrine = uniq([...drops.filter((d) => d.type === 'collectible').map((d) => d.image), ...classements.collectibles.map((x) => x.image)]).slice(0, 6);
+const galerie = uniq([...classements.collectibles.map((x) => x.image), ...classements.comics.map((x) => x.image)]).slice(0, 9);
+const tops = classements.comics.length ? classements.comics : classements.collectibles;
+const MARKET = 'https://veveprice.com/market/';
+const img = (src, extra = {}) => ({ src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', ...extra });
+---
+<section class="drops first stage-slides" id="drops" data-theme="drop" aria-roledescription="carrousel" aria-label="À la une">
+  <div class="bgs" aria-hidden="true">
+    {mur.length > 0 && <div class="wall layer l-drop">{cols.map((c) => <div class="col">{c.map((s) => <img {...img(s, { fetchpriority: 'low' })} />)}</div>)}</div>}
+    {vitrine.length > 0 && <div class="layer l-club showcase">
+      {[0, 1].map((r) => <div class={`shelf-row r${r + 1}`}><div class="track">{[...vitrine, ...vitrine].map((s, i) => <span class="figu"><img {...img(vitrine[(i + r * 3) % vitrine.length])} /></span>)}</div></div>)}
+    </div>}
+    {galerie.length > 0 && <div class="layer l-rank gallery"><div class="g-track">{[...galerie, ...galerie].map((s) => <span class="frame"><img {...img(s)} /></span>)}</div><span class="spot s1"></span><span class="spot s2"></span><span class="floor"></span></div>}
+  </div>
+  <div class="tint club" aria-hidden="true"></div><div class="tint rank" aria-hidden="true"></div>
+  <div class="sl-nav" role="tablist" aria-label="Choisir une diapositive">
+    <button type="button" role="tab" aria-selected="true" data-go="0"><span>01</span>Drops<i></i></button>
+    <button type="button" role="tab" aria-selected="false" data-go="1"><span>02</span>Club<i></i></button>
+    {tops.length > 0 && <button type="button" role="tab" aria-selected="false" data-go="2"><span>03</span>Classements<i></i></button>}
+  </div>
+  <div class="slides">
+    <div class="slide on" data-theme="drop" role="tabpanel">
+      <div class="copy">
+        <h1 class="kick">{h1}</h1>
+        <p class="drop-title" id="vf-drop-titre" set:html={vue.titre} />
+        <p id="vf-drop-texte" set:html={vue.texte} />
+        <div class="cta"><a class="btn-c" href="/veve-tracker/">Voir le calendrier →</a><a class="btn-g" href="https://discord.gg/vevefrance">Activer les alertes</a></div>
+        <div class="checks"><span>Heures en France</span><span>Tirages et raretés de VeVe</span><span>Alertes sur Discord</span></div>
+      </div>
+      <div class="week" id="vf-drop-cartes" set:html={vue.cartes.map(carteHtml).join('')} />
+    </div>
+    <div class="slide" data-theme="club" role="tabpanel" aria-hidden="true">
+      <div class="copy">
+        <span class="kick">Le Club VeVe France</span>
+        <p class="drop-title">Rejoins<br>le <em>Club</em>.</p>
+        <p>Les collectionneurs français de VeVe se retrouvent sur Discord : alertes drops, entraide sur les showrooms et actualités en français.</p>
+        <div class="cta"><a class="btn-club" href="https://discord.gg/vevefrance" tabindex="-1">Rejoindre le Discord</a><a class="btn-g" href="/veve-club/" tabindex="-1">Découvrir le Club</a></div>
+        <div class="checks"><span>Gratuit</span><span>En français</span><span>Alertes drops</span></div>
+      </div>
+      <div class="week">
+        <a class="day chan" href="https://discord.gg/vevefrance" tabindex="-1"><span class="ci">#</span><div><span class="d">Discord</span><h3>Alertes drops</h3><span class="st">Avant chaque sortie</span></div></a>
+        <a class="day chan" href="/blog/" tabindex="-1"><span class="ci">▶</span><div><span class="d">Le site</span><h3>Actualités</h3><span class="st">VeVe en français</span></div></a>
+        <a class="day chan" href="/veve-blog/" tabindex="-1"><span class="ci">★</span><div><span class="d">Le site</span><h3>Le blog</h3><span class="st">Guides et dossiers</span></div></a>
+        <a class="day chan" href="/inscription/" tabindex="-1"><span class="ci">✦</span><div><span class="d">Nouveau ?</span><h3>Débuter sur VeVe</h3><span class="st">Un collectible offert*</span></div></a>
+        <a class="day chan" href="/veve-wiki/" tabindex="-1"><span class="ci">?</span><div><span class="d">Le site</span><h3>Vevepedia</h3><span class="st">Le lexique VeVe</span></div></a>
+      </div>
+    </div>
+    {tops.length > 0 && <div class="slide" data-theme="rank" role="tabpanel" aria-hidden="true">
+      <div class="copy">
+        <span class="kick">Les classements VeVe France</span>
+        <p class="drop-title">Qui mène<br>la <em>danse</em> ?</p>
+        <p>Les plus fortes hausses du floor sur 7 jours, parmi les pièces qui se vendent vraiment (au moins 5 ventes). Mis à jour chaque jour.</p>
+        <div class="cta"><a class="btn-c" href="#tops" tabindex="-1">Voir les classements →</a><a class="btn-g" href={MARKET} tabindex="-1">Les prix sur VeVe Price</a></div>
+        <div class="checks"><span>Comics</span><span>Collectibles</span><span>Ventes réelles</span></div>
+      </div>
+      <div class="week">{tops.map((t) => <a class="day rk" href={MARKET} tabindex="-1"><span class="rkn">{t.rang}</span><img {...img(t.image)} /><div><span class="d">Floor {dollars(t.floor)}</span><h3>{t.nom}</h3><span class={`st ${sens(t.variation)}`}>{variation(t.variation)} · 7 j</span></div></a>)}</div>
+    </div>}
+  </div>
+  <script type="application/json" id="vf-drops-donnees" set:html={JSON.stringify(drops).replace(/</g, '\\u003c')} />
+</section>
+<script>
+  import { vueDrops, carteHtml } from '../lib/drops-vue.mjs';
+  try {
+    const d = JSON.parse(document.getElementById('vf-drops-donnees')?.textContent || '[]');
+    const v = vueDrops(d, new Date());
+    const t = document.getElementById('vf-drop-titre'), x = document.getElementById('vf-drop-texte'), c = document.getElementById('vf-drop-cartes');
+    if (t) t.innerHTML = v.titre; if (x) x.innerHTML = v.texte; if (c) c.innerHTML = v.cartes.map(carteHtml).join('');
+    document.dispatchEvent(new Event('vf-drops-prets'));
+  } catch (e) { /* la version construite reste affichée */ }
+</script>

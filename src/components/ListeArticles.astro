@@ -8,6 +8,7 @@ import Ariane from './Ariane.astro';
 import CarteArticle from './CarteArticle.astro';
 import Photo from './Photo.astro';
 import Pagination from './Pagination.astro';
+import OmiMini from './OmiMini.astro';
 import { SITE } from '../lib/donnees.mjs';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
 const { items, page, total, base, titreH1, intro, titreSeo, description, kick, nomFil, une = null, canoniqueP1 = null, robots = ROBOTS_INDEX, imagePage = null } = Astro.props;
@@ -54,6 +55,7 @@ const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(
       <Pagination page={page} total={total} base={base} />
     </div>
     <aside class="side">
+      <OmiMini />
       <div class="box"><h4>Sujets du moment</h4><div class="tagcloud">{sujets.map((t) => <a href={t.href}>{t.nom}</a>)}</div></div>
       <a class="mini-club sans-fig" href="https://discord.gg/vevefrance"><span><b>Les alertes drops</b><small>Sur le Discord du Club</small></span></a>
     </aside>
