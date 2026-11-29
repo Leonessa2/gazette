@@ -38,9 +38,11 @@ const html = String(a.contenu_html || '').replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2
   return `<h2${at} id="${id}">${inner}</h2>`;
 });
 const lienPartage = a.canonique || SITE + a.adresse;
-// Lot 6 : article repris du blog VeVe (outils/traduire_blog.py) : aucune mention
-// affichée (demande de Preda, 29/11) ; l'original reste dans les données
-// structurées (isBasedOn, src/lib/seo.mjs).
+// Lot 6 : article repris du blog VeVe (outils/traduire_blog.py) : seule une
+// ligne « Source : Blog VeVe » en bas de l'article, vers l'original, sans
+// parler de traduction (demande de Preda, 29/11, 21 h 04) ; l'original est
+// aussi dans les données structurées (isBasedOn, src/lib/seo.mjs).
+const auto = a.source === 'traduction_auto' && /^https:\/\//.test(a.lien_original || '');
 import Figurine from '../../components/Figurine.astro';
 import { figurines } from '../../lib/accueil.mjs';
 const figMini = figurines(1, 2)[0];
@@ -72,6 +74,7 @@ const figMini = figurines(1, 2)[0];
     <div class="post-grid">
       <div class="post-body">
         <Fragment set:html={html} />
+        {auto && <p class="source-vo">Source : <a href={a.lien_original} rel="noopener">Blog VeVe</a></p>}
         {a.etiquettes.length > 0 && <div class="post-tags">{a.etiquettes.map((t) => <a href={`/blog/tag/${t}/`}>{nomEtiquette(t)}</a>)}</div>}
         <Parrainage />
       </div>
