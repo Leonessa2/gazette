@@ -49,6 +49,13 @@ GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Pro
           'showroom', 'showrooms', 'collectibles', 'collectible', 'comics', 'comic', 'OMI', 'VeVe', 'ECOMI',
           'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box']
 REMPLACER = {'figures': 'figurines', 'figure': 'figurine', 'gems': 'gemmes'}
+# Expressions fixes : anglais → français imposé (la traduction automatique les rate)
+FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de comic',
+         'wallet': 'portefeuille', 'marketplace': 'marché', 'Market': 'Market', 'Store': 'boutique',
+         'drop day': 'jour du drop', 'trailer': 'bande-annonce', 'craft': 'fabriquer', 'crafting': 'fabrication'}
+MOIS_JOURS = re.compile(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|On|In|At|The)\b')
+# Suite de mots à majuscule (avec « of », « the », « & »… au milieu), ou mot + numéro
+NOMS = re.compile(r"\b[A-Z][\w'’\-]*(?:(?:\s+(?:of|the|and|&|vs\.?|x))*\s+(?:[A-Z][\w'’\-]*|#\d+|\d+))+(?:\s+#\d+)?|\b[A-Z][\w'’\-]*\s+#\d+")
 
 
 def note(msg):
@@ -121,37 +128,108 @@ class Traducteur:
                 raise RuntimeError('modèle anglais → français introuvable')
             pk.install_from_path(dispo[0].download())
         self.tr = tr
+        self.connus = set()  # noms propres de l'article en cours (voir noms())
         self.jetons = {}
         for i, m in enumerate(sorted(GARDER, key=len, reverse=True)):
             self.jetons[m] = f'Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x'
 
-    def __call__(self, texte):
+    def noms(self, paras):
+        """Noms propres de l'article : suites de mots à majuscule trouvées dans
+        les vrais paragraphes (écrits en minuscules, contrairement aux titres
+        anglais où chaque mot prend une majuscule)."""
+        self.connus = set()
+        for p in paras:
+            if len(p) > 120:
+                for m in NOMS.finditer(p):
+                    mots_ = m.group(0).split()
+                    debut = m.start() == 0 or re.search(r'[.!?:]\s*$', p[:m.start()])
+                    v = m.group(0)
+                    if debut and MOIS_JOURS.match(v):  # « On November 20 » n'est pas un nom
+                        continue
+                    v = re.sub(r'\s+\d+$', '', v) if MOIS_JOURS.search(v) else v
+                    if debut and len(mots_) >= 3:  # en début de phrase, le 1er mot est souvent un verbe (« Collect »)
+                        v = ' '.join(v.split()[1:])
+                    if len(re.findall(r'\b[A-Z]', v)) >= 2 and not (debut and len(mots_) == 2) and not MOIS_JOURS.search(v):
+                        self.connus.add(v)
+
+    def __call__(self, texte, titre=False):
         s = texte
         for m, r in REMPLACER.items():
             s = re.sub(rf'\b{m}\b', r, s)
+        # Noms propres et titres d'œuvres gardés tels quels (« Comic Holders
+        # Series 1 », « Spotlight #1 », « Marvel Studios ») : sinon « Spotlight »
+        # devient « Pleins feux ». Repérés sans relecture : au moins deux mots à
+        # majuscule qui se suivent, ou un mot suivi d'un numéro (#1, 2026).
+        noms = {}
+        def garder(m):
+            k = f'Zqn{len(noms):02d}x'
+            noms[k] = m.group(0)
+            return k
+        if not titre and len(s) <= 60 and len(s.split()) <= 9 and re.search(r'#\d', s) and not re.search(r'[.!?·]', s):
+            return texte.strip()  # ligne de liste « Star Wars: The Book of Boba Fett #6 » : titre d'œuvre gardé
+        def garder_txt(v):
+            k = f'Zqn{len(noms):02d}x'
+            noms[k] = v
+            return k
+        for n in sorted(self.connus, key=len, reverse=True):
+            s = s.replace(n, garder_txt(n))
+        s = re.sub(r"\b[A-Z][\w'’\-]*\s+#\d+", lambda m: garder(m), s)
+        fixes = {}
+        for i, (en, fr) in enumerate(sorted(FIXES.items(), key=lambda x: -len(x[0]))):
+            k = f'Zqf{i:02d}x'
+            s2 = re.sub(rf'\b{re.escape(en)}\b', k, s, flags=0 if en[0].isupper() else re.I)
+            if s2 != s:
+                fixes[k] = fr
+                s = s2
         for m, j in self.jetons.items():
             s = re.sub(rf'\b{re.escape(m)}\b', j, s, flags=re.I)
+        if titre:  # titres anglais en majuscules à chaque mot : en minuscules (hors noms gardés)
+            s = re.sub(r'\b([A-Z])([a-z]{2,})\b', lambda m: m.group(1).lower() + m.group(2), s)
         out = self.tr.translate(s, 'en', 'fr')
         for m, j in self.jetons.items():
             out = re.sub(j, m, out, flags=re.I)
-        return out.strip()
+        for k, v in noms.items():
+            out = re.sub(k, v, out, flags=re.I)
+        for k, v in fixes.items():
+            out = re.sub(k, v, out, flags=re.I)
+        out = out.strip()
+        if titre and out:
+            out = out[0].upper() + out[1:]
+        return out
 
 
 def intertitre(p):
-    """Ligne courte sans ponctuation finale = intertitre."""
-    return len(p) <= 80 and not re.search(r'[.!?:;…»"]$', p) and len(p.split()) >= 2
+    """Intertitre : 2 à 10 mots, sans ponctuation finale, sans chiffre au début."""
+    n = len(p.split())
+    return 2 <= n <= 10 and len(p) <= 80 and not re.search(r'[.!?:;,…»"]$', p) and not re.match(r'[\d#·•\-]', p)
 
 
 def en_html(paras_fr):
-    """Texte brut traduit → HTML (intertitres en H2 pour le sommaire)."""
-    return '\n'.join(f'<h2>{html.escape(p, quote=False)}</h2>' if intertitre(p) else f'<p>{html.escape(p, quote=False)}</p>'
-                     for p in paras_fr)
+    """Texte brut traduit → HTML : intertitres en H2 seulement s'ils annoncent
+    un vrai paragraphe ; une suite de lignes courtes devient une liste."""
+    esc = lambda x: html.escape(x, quote=False)
+    courte = lambda x: len(x) <= 90 and not re.search(r'[.!?…]$', x)
+    out, i = [], 0
+    while i < len(paras_fr):
+        j = i
+        while j < len(paras_fr) and courte(paras_fr[j]):
+            j += 1
+        if j - i >= 3:  # liste (titres de comics, dates…)
+            out.append('<ul>' + ''.join(f'<li>{esc(x)}</li>' for x in paras_fr[i:j]) + '</ul>')
+            i = j
+            continue
+        p = paras_fr[i]
+        suivant = paras_fr[i + 1] if i + 1 < len(paras_fr) else ''
+        out.append(f'<h2>{esc(p)}</h2>' if intertitre(p) and len(suivant) > 120 else f'<p>{esc(p)}</p>')
+        i += 1
+    return '\n'.join(out)
 
 
 def traduire_article(src, trad):
     paras = [p.strip() for p in re.split(r'\n+', src['content']) if p.strip()]
+    trad.noms(paras)
     fr = [trad(p) for p in paras]
-    titre = trad(src['title']).rstrip('.')
+    titre = trad(src['title'], titre=True).rstrip('.')
     # Qualité : pas trop courte, pas restée en anglais
     l_en, l_fr = sum(map(len, paras)), sum(map(len, fr))
     identiques = sum(1 for a, b in zip(paras, fr) if a.strip().lower() == b.strip().lower() and len(a) > 30)
@@ -267,7 +345,8 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
             corps = ' '.join(p for p in res['paras'] if not intertitre(p)) or ' '.join(res['paras'])
             ru = RUBRIQUE.get(str(s.get('category', '')).strip().lower(), 'veve')
             quand = maintenant.isoformat()
-            titre_seo = res['titre'] + MARQUE if len(res['titre'] + MARQUE) <= 60 else couper(res['titre'], 60)
+            t = res['titre']
+            titre_seo = t + MARQUE if len(t + MARQUE) <= 60 else t if len(t) <= 65 else t[:65].rsplit(' ', 1)[0].rstrip(' ,;:-')
             img = s.get('image_url', '') if str(s.get('image_url', '')).startswith('https://') else ''
             ligne = {k: '' for k in tete}
             ligne.update({
