@@ -12,7 +12,13 @@ import { drops, figurines, discord, entier, jourFr, heureParis } from '../../lib
 import { pageV14 } from '../../lib/pages-v14.mjs';
 const DISCORD = 'https://discord.gg/vevefrance';
 const d = discord();
-const fig = figurines(1, 5)[0];
+// Trois collectibles variés : une série chacun d'abord (deux versions du même
+// personnage se ressemblent trop), puis une série différente de la première
+const figs = [];
+const liste = figurines(12, 5);
+for (const f of liste) if (figs.length < 3 && !figs.some((x) => x.marque === f.marque)) figs.push(f);
+for (const f of liste) if (figs.length < 3 && !figs.includes(f) && f.marque !== figs[0]?.marque) figs.push(f);
+for (const f of liste) if (figs.length < 3 && !figs.includes(f)) figs.push(f);
 const maintenant = new Date().toISOString().slice(0, 10);
 const prochains = drops().filter((x) => x.aVenir && x.date >= maintenant).slice(0, 4);
 const FAQ = [
@@ -27,8 +33,8 @@ const C = ['c-mv', 'c-gd', 'c-sw', 'c-dr'];
 <Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
 <main class="in">
   <Ariane etapes={etapes} />
-  <section class="club-hero">
-    <Figurine f={fig} classe="ch-mascot" lazy={false} />
+  <section class="club-hero ch2">
+    <span class="ch-grille" aria-hidden="true"></span>
     <div class="ch-copy">
       {d && <span class="live-dot">Plus de {entier(d.membres)} membres sur Discord</span>}
       <h1 class="p-title">Le Club VeVe France</h1>
@@ -40,6 +46,13 @@ const C = ['c-mv', 'c-gd', 'c-sw', 'c-dr'];
         <div><b>Gratuit</b><small>sans engagement</small></div>
       </div>
     </div>
+    {figs.length > 0 && <div class="ch-visu" aria-hidden="true">
+      <span class="ch-orbite o1"></span><span class="ch-orbite o2"></span>
+      <div class={`ch-fan n${figs.length}`}>{figs.map((f) => <Figurine f={f} lazy={false} />)}</div>
+      <span class="ch-chip k1"><i>🔔</i>Alertes drops</span>
+      <span class="ch-chip k2"><i>💬</i>Entraide</span>
+      <span class="ch-chip k3"><i>🖼️</i>Showrooms</span>
+    </div>}
   </section>
 
   <div class="h-sec" id="avantages"><h2>Ce que tu trouves au Club</h2></div>

@@ -29,7 +29,6 @@ const avecDrops = lesDrops.length > 0;
 const actus = avecDrops ? articles.slice(0, 12) : articles.slice(5, 17);
 const figs = figurines(4);
 const H1 = "VeVe France · l'actualité VeVe en français";
-const blog = articles.filter((a) => a.categories.includes('redac')).slice(0, 3);
 const url = p.canonique || `${SITE}/`;
 const titre = p.titre_seo || 'VeVe France';
 ---
@@ -58,7 +57,6 @@ const titre = p.titre_seo || 'VeVe France';
     <span class="sb-go">Suivre le guide <em>→</em></span>
   </a>
   <Bannieres variante="vv-bn-large" />
-  <Classements comics={tops.comics} collectibles={tops.collectibles} jour={tops.jour} />
   <div class="h-sec" id="actus">
     <h2>Actualités</h2><a class="lnk" href="/blog/">Tout voir →</a>
     <div class="tabs" role="group" aria-label="Filtrer par catégorie">
@@ -78,7 +76,6 @@ const titre = p.titre_seo || 'VeVe France';
       <a class="more" href="/blog/page/2/">Plus d'articles</a>
     </div>
     <aside class="side">
-      <OmiMini />
       <div class="club-card glow">
         <Figurine f={figs[3] || figs[0]} classe="mascot" />
         <h4>Rejoins les collectionneurs du Club VeVe France</h4>
@@ -86,16 +83,11 @@ const titre = p.titre_seo || 'VeVe France';
         <a class="btn-club" href="https://discord.gg/vevefrance">Rejoindre le Discord</a>
         <a class="club-more" href="/veve-club/">Découvrir le Club →</a>
       </div>
+      <OmiMini />
       <Newsletter />
     </aside>
   </section>
-  {blog.length > 0 && <>
-    <div class="h-sec" id="blog-teaser"><h2>Le blog</h2><a class="lnk" href="/veve-blog/">Tous les billets →</a></div>
-    <section class="cards3 blog-teaser">
-      {blog.map((b) => { const rb = rubrique(b); const v = vignette(b); return (
-        <a class={`card-a glow ${rb.classe}`} href={b.adresse}><span class="ph">{v && <Photo src={v} alt={b.image_alt || ''} width="768" height="432" loading="lazy" decoding="async" />}</span><span class={`tag ${rb.classe}`}>{rb.nom}</span><h3>{b.titre}</h3><div class="meta"><time datetime={b.date_publication}>{dateFr(b.date_publication)}</time><i></i><span>{minutes(b.mots)} min</span></div></a>
-      ); })}
-    </section>
-  </>}
+  {/* Classements du moment : à la place de l'ancien bloc « Le blog » (doublon des Actualités, demande de Preda 29/11) */}
+  <Classements comics={tops.comics} collectibles={tops.collectibles} jour={tops.jour} />
 </main>
 </Base>
