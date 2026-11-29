@@ -8,6 +8,7 @@ import Ariane from '../../components/Ariane.astro';
 import Bannieres from '../../components/Bannieres.astro';
 import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
 import Photo from '../../components/Photo.astro';
+import Parrainage from '../../components/Parrainage.astro';
 import { grapheArticle, imageRankMath } from '../../lib/seo.mjs';
 
 export function getStaticPaths() {
@@ -25,6 +26,19 @@ const [ipSrc, ipW, ipH] = String(a.image_partage || '').split('|');
 const imagePartage = image || (ipSrc ? { src: ipSrc, width: ipW, height: ipH, alt: a.titre } : null);
 const modifie = a.date_modification && a.date_modification.slice(0, 10) !== a.date_publication.slice(0, 10);
 const sizes = '(max-width: 760px) 100vw, 1100px';
+// Sommaire de la colonne de droite (maquette V14) : les intertitres H2 du
+// texte reçoivent une ancre ; le texte lui-même ne change pas.
+const vus = new Set();
+const ancre = (t) => { let b = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&[a-z]+;/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'partie'; let x = b, i = 2; while (vus.has(x)) x = `${b}-${i++}`; vus.add(x); return x; };
+const sommaire = [];
+const html = String(a.contenu_html || '').replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (m, at = '', inner) => {
+  if (/\sid=/.test(at)) return m;
+  const texte = inner.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  if (!texte) return m;
+  const id = ancre(texte); sommaire.push({ id, texte });
+  return `<h2${at} id="${id}">${inner}</h2>`;
+});
+const lienPartage = a.canonique || SITE + a.adresse;
 ---
 <Base titre={a.titre_seo} description={a.description} canonique={a.canonique || SITE + a.adresse} robots={a.robots}
   page="article" ld={grapheArticle(a, etapes, auteurUrl)}
@@ -41,14 +55,26 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
         <span class="av-b">VF</span>
         <span><b><a href="/a-propos/" rel="author">{a.auteur === 'VeVeFrance' ? 'La rédac VeVe France' : a.auteur}</a></b>
           <small>Publié le <time datetime={a.date_publication}>{dateFr(a.date_publication)}</time>{modifie && <> · mis à jour le <time datetime={a.date_modification}>{dateFr(a.date_modification)}</time></>} · {minutes(a.mots)} min de lecture</small></span>
+        <div class="share" role="group" aria-label="Partager">
+          <button type="button" id="copyLink" data-lien={lienPartage} aria-label="Copier le lien"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
+          <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(lienPartage)}&text=${encodeURIComponent(a.titre)}&via=VeVe_France`} target="_blank" rel="noopener" aria-label="Partager sur X"><svg viewBox="0 0 24 24" class="fill"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+          <a href="https://discord.gg/vevefrance" aria-label="Partager sur Discord"><svg class="fill" viewBox="0 0 24 24"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.7 12.7 0 0 1-2-1l.5-.4a14 14 0 0 0 12 0l.5.4-2 1 1.3 2a19.7 19.7 0 0 0 6-3c.4-5.2-.8-9.8-3.6-13.7ZM8.3 15.3c-1.2 0-2.1-1-2.1-2.3s.9-2.3 2.1-2.3 2.2 1.1 2.1 2.3c0 1.3-.9 2.3-2.1 2.3Zm7.4 0c-1.2 0-2.1-1-2.1-2.3s.9-2.3 2.1-2.3 2.2 1.1 2.1 2.3c0 1.3-.9 2.3-2.1 2.3Z"/></svg></a>
+          <span class="copied" id="copied" hidden>Lien copié</span>
+        </div>
       </div>
     </header>
     {image && <figure class="post-hero"><Photo src={a.image} srcset={a.image_srcset || undefined} sizes={a.image_srcset ? sizes : undefined} alt={image.alt} width={a.image_largeur || undefined} height={a.image_hauteur || undefined} fetchpriority="high" decoding="async" /></figure>}
     <div class="post-grid">
       <div class="post-body">
-        <Fragment set:html={a.contenu_html} />
+        <Fragment set:html={html} />
         {a.etiquettes.length > 0 && <div class="post-tags">{a.etiquettes.map((t) => <a href={`/blog/tag/${t}/`}>{nomEtiquette(t)}</a>)}</div>}
+        <Parrainage />
       </div>
+      <aside class="post-side">
+        {sommaire.length >= 2 && <nav class="retenir sommaire" aria-label="Sommaire"><h4>Au sommaire</h4><ul>{sommaire.map((t) => <li><a href={`#${t.id}`}>{t.texte}</a></li>)}</ul></nav>}
+        <div class="retenir"><h4>{r.nom}</h4><ul><li><a href={cheminCategorie(r.slug)}>Tous les articles de la rubrique</a></li><li><a href="/blog/">Toute l'actualité VeVe</a></li><li><a href="https://www.veveprice.com/">Les prix sur VeVe Price</a></li></ul></div>
+        <a class="mini-club sans-fig" href="https://discord.gg/vevefrance"><span><b>Les alertes drops</b><small>Sur le Discord du Club</small></span></a>
+      </aside>
     </div>
   </article>
   <Bannieres variante="vv-bn-article" />
@@ -61,4 +87,9 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
     </section>
   </>}
 </main>
+<script is:inline>
+(function(){var b=document.getElementById('copyLink'),c=document.getElementById('copied');if(!b)return;
+b.addEventListener('click',function(){var u=b.getAttribute('data-lien');function ok(){if(c){c.hidden=false;setTimeout(function(){c.hidden=true},1800)}}
+if(navigator.clipboard){navigator.clipboard.writeText(u).then(ok,function(){})}else{try{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();ok()}catch(e){}}});})();
+</script>
 </Base>

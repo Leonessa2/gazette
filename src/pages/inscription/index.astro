@@ -1,0 +1,147 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/inscription/index.astro (29/11/2026)
+// /inscription/ (page d'inscription et de parrainage de l'ancien site) prend
+// le contenu de la page « Débuter sur VeVe » de la maquette V14 : même sujet,
+// même adresse (jamais deux pages sur le même sujet). Titre, description,
+// canonique et robots Rank Math de la page repris tels quels. Les figurines
+// de la maquette ne vont pas dans le dépôt ; les 4 cartes prennent l'image
+// d'un article du site (images servies par vevefrance.fr).
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Photo from '../../components/Photo.astro';
+import { contenu, SITE, vignette } from '../../lib/donnees.mjs';
+import { graphePage, imageSchema } from '../../lib/seo.mjs';
+const { articles, pages } = contenu();
+const p = pages.find((x) => x.adresse === '/inscription/');
+if (!p) throw new Error('Page /inscription/ absente du Sheet : construction arrêtée.');
+const url = p.canonique || SITE + p.adresse;
+const etapes = [{ nom: 'Accueil', href: '/' }, { nom: p.titre }];
+// Une image d'article par carte : le premier article dont le titre correspond
+const cherche = (re) => { const a = articles.find((x) => re.test(x.titre) && vignette(x)); return a ? { src: vignette(a) } : null; };
+const canIm = [
+  cherche(/figurine|collectible/i),
+  cherche(/r[ée]alit[ée] augment[ée]e|\bAR\b/),
+  cherche(/showroom/i),
+  cherche(/comic/i),
+];
+---
+<Base titre={p.titre_seo} description={p.description} canonique={url} robots={p.robots} page="debuter"
+  ld={graphePage({ url, nom: p.titre_seo, description: p.description, etapes, image: imageSchema(p), article: { publie: p.date_publication, modifie: p.date_modification } })}
+  og={{ titre: p.og_titre, description: p.og_description, modifie: p.date_modification }}>
+<main class="in db">
+  <Ariane etapes={etapes} />
+  <section class="db-hero" id="offre">
+    <div class="db-copy">
+      <span class="kick">Guide · Débuter sur VeVe</span>
+      <h1>Ta collection commence <em>ici.</em></h1>
+      <p class="db-lede">Crée ton compte VeVe avec notre lien de parrainage et reçois <b>un collectible gratuit*</b> pour démarrer : une figurine 3D ou un comic sous licence officielle, à choisir dans l'app.</p>
+      <div class="db-cta">
+        <a class="db-btn" href="https://veve.sjv.io/VeVeFrance" target="_blank" rel="sponsored noopener"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/></svg>Recevoir mon collectible <span>↗</span></a>
+        <a class="db-sec" href="#etapes">Voir les étapes</a>
+      </div>
+      <p class="db-note">*Offre réservée aux nouveaux utilisateurs. Lien de parrainage : <a href="#conditions">voir les conditions</a>.</p>
+    </div>
+    <div class="db-vis sans-fig" aria-hidden="true">
+      <div class="db-ring"></div>
+      <span class="db-chip c1"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/></svg><b>1 collectible offert</b></span>
+      <span class="db-chip c2"><i></i>Licence officielle</span>
+    </div>
+  </section>
+
+  <ul class="db-strip">
+    <li><svg viewBox="0 0 24 24"><path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5M2 21h20"/><path d="m12 3 1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 9l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="currentColor" stroke="none"/></svg>Éditions limitées</li>
+    <li><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Licences officielles</li>
+    <li><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="m12 7 4 2.3v4.6L12 16l-4-2.1V9.3z"/></svg>Réalité augmentée</li>
+    <li><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>Une communauté mondiale</li>
+  </ul>
+
+  <div class="h-sec" id="etapes"><h2>Bien démarrer en 4 étapes</h2></div>
+  <div class="db-prog"><span id="dbProgTx" aria-live="polite">0 étape sur 4</span><span class="bar"><i id="dbProg"></i></span></div>
+  <ol class="sts"><li class="st" data-st="1">
+      <span class="st-n">1</span>
+      <span class="ict"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
+      <div class="st-tx"><b>Ouvre le lien de parrainage</b><p>Il t'emmène sur la page d'inscription VeVe. C'est lui qui active le collectible offert sur ton nouveau compte.</p><a class="st-btn" href="https://veve.sjv.io/VeVeFrance" target="_blank" rel="sponsored noopener">Ouvrir le lien <span>↗</span></a></div>
+      <label class="st-ok"><input type="checkbox" aria-label="Étape 1 faite"><span>Fait</span></label>
+    </li><li class="st" data-st="2">
+      <span class="st-n">2</span>
+      <span class="ict"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+      <div class="st-tx"><b>Installe l'app et crée ton compte</b><p>VeVe est sur iPhone et Android. Inscris-toi avec la même adresse e-mail et accepte les e-mails VeVe : l'offre est réservée aux nouveaux comptes qui s'y abonnent.</p></div>
+      <label class="st-ok"><input type="checkbox" aria-label="Étape 2 faite"><span>Fait</span></label>
+    </li><li class="st" data-st="3">
+      <span class="st-n">3</span>
+      <span class="ict"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <div class="st-tx"><b>Sécurise ton compte</b><p>Confirme ton e-mail puis active la double authentification (2FA) dans les réglages. Deux minutes, et ton compte est bien protégé.</p></div>
+      <label class="st-ok"><input type="checkbox" aria-label="Étape 3 faite"><span>Fait</span></label>
+    </li><li class="st" data-st="4">
+      <span class="st-n">4</span>
+      <span class="ict"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/></svg></span>
+      <div class="st-tx"><b>Choisis ton collectible offert</b><p>Une figurine 3D ou un comic sous licence officielle. Ensuite, expose-le dans ton showroom ou pose-le chez toi en réalité augmentée.</p></div>
+      <label class="st-ok"><input type="checkbox" aria-label="Étape 4 faite"><span>Fait</span></label>
+    </li></ol>
+
+  <div class="h-sec" id="possible"><h2>Ce que tu peux faire sur VeVe</h2></div>
+  <section class="cans"><div class="can a1">{canIm[0] ? <span class="can-im"><Photo src={canIm[0].src} alt="" width="768" height="432" loading="lazy" decoding="async" /></span> : <span class="can-im"></span>}<b>Collectionner</b><p>Des figurines 3D et des comics en éditions limitées, de Marvel à Disney en passant par DC.</p></div><div class="can a4">{canIm[1] ? <span class="can-im"><Photo src={canIm[1].src} alt="" width="768" height="432" loading="lazy" decoding="async" /></span> : <span class="can-im"></span>}<b>Exposer en AR</b><p>Pose tes pièces sur ton bureau en réalité augmentée, prends des photos et des vidéos.</p></div><div class="can a5">{canIm[2] ? <span class="can-im"><Photo src={canIm[2].src} alt="" width="768" height="432" loading="lazy" decoding="async" /></span> : <span class="can-im"></span>}<b>Ton showroom</b><p>Une vitrine virtuelle à décorer et à faire visiter aux autres collectionneurs.</p></div><div class="can a2">{canIm[3] ? <span class="can-im"><Photo src={canIm[3].src} alt="" width="768" height="432" loading="lazy" decoding="async" /></span> : <span class="can-im"></span>}<b>Lire tes comics</b><p>Les comics se lisent page par page, directement dans l'app.</p></div></section>
+
+  <section class="db-stat">
+    <div><b>5 M+</b><span>collectibles ont trouvé preneur</span></div>
+    <div><b>180+</b><span>pays représentés</span></div>
+    <div><b>2020</b><span>année de lancement</span></div>
+    <small>Chiffres communiqués par VeVe.</small>
+  </section>
+
+  <div class="h-sec" id="mots"><h2>Les mots à connaître</h2><a class="lnk" href="/veve-wiki/">Toute la Vevepedia →</a></div>
+  <dl class="words"><div><dt>Drop</dt><dd>La sortie d'un nouveau collectible ou comic, à une date et une heure précises.</dd></div><div><dt>Tirage</dt><dd>Le nombre d'exemplaires créés. Chaque pièce porte son numéro d'édition.</dd></div><div><dt>Rareté</dt><dd>Common, Uncommon, Rare, Ultra Rare, Secret Rare : plus c'est rare, moins il y a d'exemplaires.</dd></div><div><dt>Gems</dt><dd>La monnaie de l'app pour acheter les drops et les pièces des autres collectionneurs.</dd></div><div><dt>Showroom</dt><dd>Ta vitrine 3D où tu mets en scène ta collection.</dd></div><div><dt>Store et Market</dt><dd>Le Store vend les drops officiels ; le Market permet d'échanger entre collectionneurs.</dd></div><div><dt>Floor</dt><dd>Le prix le plus bas affiché pour une pièce sur le Market à un instant donné.</dd></div><div><dt>OMI</dt><dd>Le jeton lié à l'écosystème VeVe. Son cours varie fortement : <a href="/omi/">notre page OMI</a>.</dd></div></dl>
+
+  <div class="h-sec" id="reflexes"><h2>Les bons réflexes</h2></div>
+  <section class="tips"><div class="tip"><span class="ict"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><b>Ne partage jamais ton mot de passe ni ton code 2FA</b><p>Personne de VeVe ni de VeVe France ne te les demandera, ni par e-mail ni en message privé.</p></div><div class="tip"><span class="ict"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg></span><b>Méfie-toi des faux comptes support</b><p>Sur Discord ou X, un « support » qui t'écrit en premier est presque toujours une arnaque.</p></div><div class="tip"><span class="ict"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><b>Prends ton temps</b><p>Commence par ton collectible offert, explore l'app et les drops avant de dépenser quoi que ce soit.</p></div><div class="tip"><span class="ict"><svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></span><b>Fixe-toi un budget</b><p>La valeur d'une pièce peut monter comme baisser. N'y mets que ce que tu es prêt(e) à perdre.</p></div></section>
+
+  <a class="db-club sans-fig" href="/veve-club/">
+    <span><b>Une question ? Le Club t'aide.</b><small>Le salon #débutants du Discord répond chaque jour aux nouveaux collectionneurs.</small></span>
+    <em>Rejoindre le Club →</em>
+  </a>
+
+  <div class="h-sec" id="faq"><h2>Questions fréquentes</h2></div>
+  <section class="faq">
+    <details open><summary>C'est quoi VeVe ?</summary><p>Une application de collectibles numériques sous licence officielle : figurines 3D et comics de Marvel, Disney, DC, Star Wars et bien d'autres, en éditions limitées.</p></details>
+    <details><summary>Qu'est-ce que je reçois avec le lien ?</summary><p>Un collectible gratuit à choisir dans l'app pour lancer ta collection. L'offre est fixée par VeVe et peut évoluer : vérifie les conditions dans l'app au moment de t'inscrire.</p></details>
+    <details><summary>J'ai déjà un compte, je peux en profiter ?</summary><p>Non, l'offre est réservée aux nouveaux utilisateurs qui s'abonnent aux e-mails VeVe.</p></details>
+    <details><summary>Pourquoi passer par le lien VeVe France ?</summary><p>C'est un lien de parrainage : si tu l'utilises, VeVe France peut recevoir un avantage. Ça ne te coûte rien de plus et ça soutient le site.</p></details>
+    <details><summary>Les collectibles sont-ils officiels ?</summary><p>Oui, ils sont édités sous licence avec les marques partenaires de VeVe.</p></details>
+    <details><summary>Je pourrai revendre mes pièces ?</summary><p>Le Market de l'app permet d'échanger entre collectionneurs. Aucun prix n'est garanti et on ne te conseille jamais d'acheter ou de vendre.</p></details>
+  </section>
+
+  <section class="db-end" id="conditions">
+    <div class="db-end-top">
+      <div><h2>Prêt à lancer ta collection ?</h2><p>Ton premier collectible t'attend.</p></div>
+      <a class="db-btn" href="https://veve.sjv.io/VeVeFrance" target="_blank" rel="sponsored noopener"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/></svg>Rejoindre VeVe <span>↗</span></a>
+    </div>
+    <p class="ref-legal">*Offre réservée aux nouveaux utilisateurs ! Ce lien est un lien de parrainage. Si vous l’utilisez, je peux recevoir un avantage (réduction, bonus, NFT, etc.). Les NFT concernés ont une dimension spéculative et/ou financière. Leur valeur et les éventuels rendements associés sont incertains et peuvent évoluer fortement. Vous pouvez perdre tout ou partie du capital investi. Ceci ne constitue pas un conseil en investissement. Vérifiez toujours la légalité du projet dans votre pays et n’investissez que des montants que vous êtes prêt(e) à perdre.</p>
+  </section>
+</main>
+<div class="db-sticky" id="dbSticky" aria-hidden="true">
+  <span><b>1 collectible offert*</b><small>Nouveaux comptes</small></span>
+  <a class="db-btn" href="https://veve.sjv.io/VeVeFrance" target="_blank" rel="sponsored noopener" tabindex="-1">Je m'inscris <span>↗</span></a>
+</div>
+<script is:inline>
+(function(){
+  const sts=[...document.querySelectorAll('.st')], bar=document.getElementById('dbProg'), tx=document.getElementById('dbProgTx');
+  let done=[];try{done=JSON.parse(localStorage.getItem('vf-debuter')||'[]')}catch(e){}
+  function upd(){
+    const n=sts.filter(s=>s.querySelector('input').checked).length;
+    sts.forEach(s=>s.classList.toggle('done',s.querySelector('input').checked));
+    bar.style.width=(n/sts.length*100)+'%';
+    tx.textContent=n===sts.length?'Bravo, tu es prêt(e) à collectionner !':n+' étape'+(n>1?'s':'')+' sur '+sts.length;
+    try{localStorage.setItem('vf-debuter',JSON.stringify(sts.filter(s=>s.querySelector('input').checked).map(s=>s.dataset.st)))}catch(e){}
+  }
+  sts.forEach(s=>{const i=s.querySelector('input');i.checked=done.includes(s.dataset.st);i.addEventListener('change',upd)});
+  upd();
+  const sk=document.getElementById('dbSticky'), hero=document.querySelector('.db-hero .db-cta'), end=document.getElementById('conditions');
+  if('IntersectionObserver' in window){
+    let a=true,b=false;
+    const set=()=>{const on=!a&&!b;sk.classList.toggle('on',on);document.body.classList.toggle('db-stuck',on);sk.setAttribute('aria-hidden',!on);sk.querySelector('a').tabIndex=on?0:-1};
+    new IntersectionObserver(e=>{a=e[0].isIntersecting||e[0].boundingClientRect.top>0;set()}).observe(hero);
+    new IntersectionObserver(e=>{b=e[0].isIntersecting;set()}).observe(end);
+  }
+})();
+</script>
+</Base>

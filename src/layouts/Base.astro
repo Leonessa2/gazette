@@ -1,7 +1,7 @@
 ---
 // Dépôt : Leonessa2/gazette — fichier : src/layouts/Base.astro (28/11/2026)
 // Gabarit de toutes les pages : balises Rank Math reprises telles quelles,
-// visuel de la maquette V13 (en-tête, menus, pied de page).
+// visuel de la maquette V14 (en-tête, menus, pied de page).
 import '@fontsource/montserrat/600.css';
 import '@fontsource/montserrat/700.css';
 import '@fontsource/montserrat/800.css';
@@ -85,6 +85,7 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
     </nav>
     <label class="search"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#80859A" stroke-width="2"/><path d="M11 11l4 4" stroke="#80859A" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Rechercher un article, un drop…" aria-label="Rechercher"><kbd>/</kbd></label>
     <button class="s-btn" type="button" id="sbtn" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    <a class="start-top" href="/inscription/"><span class="gem" aria-hidden="true">✦</span><span class="lg">Débuter sur VeVe</span><span class="sm">Débuter</span></a>
     <a class="join-top" href="/veve-club/">Le Club</a>
   </div>
 </header>
@@ -102,7 +103,7 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
       <a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 6 L15 6 L20 22 L25 6 L37 6 L24 36 L16 36Z" fill="#3D6BFF"/><path d="M20 22 L25 6 L37 6 L24 36Z" fill="#FF3B4E"/><path d="M16 36 L20 22 L24 36Z" fill="#fff"/></svg>VEVE FRANCE</a>
       <p class="legal">Informations fournies uniquement à des fins de divertissement, jamais de conseil financier. Site de fans, indépendant de VeVe. Visuels © VeVe et ayants droit.</p>
     </div>
-    <div><h5>VeVe</h5><ul><li><a href="/blog/">Actualités</a></li><li><a href="/veve-blog/">Blog</a></li><li><a href="/veve-wiki/">Wiki</a></li><li><a href="/veve-tracker/">Tracker</a></li><li><a href="/omi/">OMI</a></li></ul></div>
+    <div><h5>VeVe</h5><ul><li><a href="/inscription/">Débuter sur VeVe</a></li><li><a href="/blog/">Actualités</a></li><li><a href="/veve-blog/">Blog</a></li><li><a href="/veve-wiki/">Wiki</a></li><li><a href="/veve-tracker/">Tracker</a></li><li><a href="/omi/">OMI</a></li></ul></div>
     <div><h5>Communauté</h5><ul><li><a href="/veve-club/">Club</a></li><li><a href="https://discord.gg/vevefrance">Discord</a></li><li><a href="/veve-mediatech/">Médiathèque</a></li><li><a href="/veve-museum/">Museum</a></li><li><a href="/veve-feed/">Veve Feed</a></li></ul></div>
     <div><h5>Suivre</h5><ul><li><a href="https://twitter.com/VeVe_France">X</a></li><li><a href="https://www.youtube.com/VeVeFrance">YouTube</a></li><li><a href="https://instagram.com/VeVeFrance.FR">Instagram</a></li><li><a href="https://tiktok.com/@vevefrance">TikTok</a></li><li><a href="/feed/">Flux RSS</a></li></ul></div>
   </div>
@@ -125,6 +126,7 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
   <div class="chips"><a href="/blog/">Tous les articles</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/">Blog</a></div>
   <h6>Accès</h6>
   <div class="chips"><a href="/veve-feed/">Veve Feed</a><a href="/veve-museum/">Museum</a><a href="/veve-mediatech/">Médiathèque</a><a href="/veve-wiki/">Wiki</a><a href="/veve-tracker/">Tracker</a></div>
+  <a class="d-start" href="/inscription/"><span class="gem" aria-hidden="true">✦</span><span><b>Débuter sur VeVe</b><small>Un collectible offert aux nouveaux inscrits</small></span><em>→</em></a>
   <a class="btn-d" href="/veve-club/">Rejoindre le Club</a>
 </aside>
 

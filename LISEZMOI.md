@@ -5,7 +5,7 @@ dans un **Google Sheet privé** (décision de Preda, 28/11/2026) et n'est lu
 qu'au moment de construire ; il n'est jamais déposé ici, ni joint à une
 exécution d'Actions (SEO-EXIGENCES.md, partie E).
 
-- Site statique Astro, visuel de la maquette « VeVe France V13 ».
+- Site statique Astro, visuel de la maquette « VeVe France V14 ».
 - Moteur commun `Leonessa2/charpente` (version figée par `moteur.txt`) :
   vevefrance.fr en prend la lecture du Sheet (`moteur/editorial/lire_sheet.py`)
   et, au lot 3, l'envoi au VPS. Ses gabarits ne servent pas : les titres,

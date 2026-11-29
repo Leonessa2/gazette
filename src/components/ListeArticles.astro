@@ -11,7 +11,11 @@ import Pagination from './Pagination.astro';
 import { SITE } from '../lib/donnees.mjs';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
 const { items, page, total, base, titreH1, intro, titreSeo, description, kick, nomFil, une = null, canoniqueP1 = null, robots = ROBOTS_INDEX, imagePage = null } = Astro.props;
-import { rubrique, resume, dateFr, minutes } from '../lib/donnees.mjs';
+import { rubrique, resume, dateFr, minutes, contenu, cheminCategorie, nomCategorie } from '../lib/donnees.mjs';
+// Colonne de droite (maquette V14) : rubriques les plus fournies et Club
+const compte = {};
+for (const a of contenu().articles) for (const c of a.categories) if (c !== 'veve' && c !== 'redac') compte[c] = (compte[c] || 0) + 1;
+const sujets = Object.entries(compte).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([c]) => ({ nom: nomCategorie(c), href: cheminCategorie(c) }));
 const ru = une ? rubrique(une) : null;
 const url = page === 1 && canoniqueP1 ? canoniqueP1 : SITE + (page === 1 ? base : `${base}page/${page}/`);
 const titre = page === 1 ? titreSeo : titreSeo.replace(/ - VeVe France$/, ` - Page ${page} sur ${total} - VeVe France`);
@@ -41,7 +45,7 @@ const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(
       <button type="button" data-f="gd" aria-pressed="false">Guides</button>
     </div>
   </div>
-  <section class="main main-full">
+  <section class="main">
     <div>
       <div class="list" id="list">
         {items.map((a, i) => <CarteArticle a={a} prioritaire={i < 2} />)}
@@ -49,6 +53,10 @@ const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(
       </div>
       <Pagination page={page} total={total} base={base} />
     </div>
+    <aside class="side">
+      <div class="box"><h4>Sujets du moment</h4><div class="tagcloud">{sujets.map((t) => <a href={t.href}>{t.nom}</a>)}</div></div>
+      <a class="mini-club sans-fig" href="https://discord.gg/vevefrance"><span><b>Les alertes drops</b><small>Sur le Discord du Club</small></span></a>
+    </aside>
   </section>
 </main>
 </Base>

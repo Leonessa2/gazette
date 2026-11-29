@@ -1,0 +1,17 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Parrainage.astro (29/11/2026)
+// Bloc parrainage de la maquette V14 (sous chaque article). Lien de parrainage
+// de VeVe France, marqué « sponsored ». Sans figurine : les images de la
+// maquette ne vont pas dans le dépôt (règle « Images »).
+export const LIEN_PARRAINAGE = 'https://veve.sjv.io/VeVeFrance';
+---
+<aside class="ref-box sans-fig" aria-label="Parrainage VeVe">
+  <div class="ref-in">
+    <div class="ref-tx">
+      <span class="ref-k"><span class="gem" aria-hidden="true">✦</span>Parrainage</span>
+      <p class="ref-t">Rejoignez VeVe dès aujourd'hui et recevez <b>un collectible gratuit*</b>.</p>
+      <div class="ref-cta"><a class="ref-btn" href={LIEN_PARRAINAGE} target="_blank" rel="sponsored noopener">Rejoindre VeVe <span>↗</span></a><a class="ref-more" href="/inscription/">Débuter sur VeVe →</a></div>
+    </div>
+  </div>
+  <p class="ref-legal">*Offre réservée aux nouveaux utilisateurs ! Ce lien est un lien de parrainage. Si vous l’utilisez, je peux recevoir un avantage (réduction, bonus, NFT, etc.). Les NFT concernés ont une dimension spéculative et/ou financière. Leur valeur et les éventuels rendements associés sont incertains et peuvent évoluer fortement. Vous pouvez perdre tout ou partie du capital investi. Ceci ne constitue pas un conseil en investissement. Vérifiez toujours la légalité du projet dans votre pays et n’investissez que des montants que vous êtes prêt(e) à perdre.</p>
+</aside>

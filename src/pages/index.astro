@@ -1,7 +1,7 @@
 ---
 // Dépôt : Leonessa2/gazette — fichier : src/pages/index.astro (28/11/2026)
 // Accueil : titre, description et canonique Rank Math de la page d'accueil
-// WordPress repris tels quels ; mise en page de la maquette V13 avec les vrais
+// WordPress repris tels quels ; mise en page de la maquette V14 avec les vrais
 // articles (écart de contenu voulu, justifié dans REPRISE.md : nouvel accueil).
 import Base from '../layouts/Base.astro';
 import CarteArticle from '../components/CarteArticle.astro';
@@ -37,6 +37,10 @@ const titre = p.titre_seo || 'VeVe France';
     </div>
   </section>
   <Acces />
+  <a class="start-band sans-fig" href="/inscription/">
+    <span class="sb-tx"><span class="sb-k"><span class="gem" aria-hidden="true">✦</span>Nouveau sur VeVe&nbsp;?</span><b>Débute ta collection avec un collectible offert*</b><small>Le guide pas à pas : inscription, sécurité, premiers pas et vocabulaire.</small></span>
+    <span class="sb-go">Suivre le guide <em>→</em></span>
+  </a>
   <Bannieres variante="vv-bn-large" />
   <div class="h-sec" id="actus">
     <h2>Actualités</h2><a class="lnk" href="/blog/">Tout voir →</a>
