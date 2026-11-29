@@ -88,8 +88,8 @@ export function grapheArticle(a, etapes, auteurUrl) {
     author: { '@id': `${url}#author`, name: auteur.name }, publisher: { '@id': `${SITE}/#person` },
     ...(img ? { image: { '@id': img } } : {}), inLanguage: 'fr-FR',
     isPartOf: { '@id': `${url}#webpage` }, mainEntityOfPage: { '@id': `${url}#webpage` },
-    // Lot 6 : traduction automatique d'un article du blog VeVe
-    ...(a.source === 'traduction_auto' && a.lien_original ? { isBasedOn: a.lien_original, translationOfWork: { '@type': 'BlogPosting', url: a.lien_original, inLanguage: 'en' } } : {}),
+    // Lot 6 : article repris du blog VeVe (lien vers l'original)
+    ...(a.source === 'traduction_auto' && a.lien_original ? { isBasedOn: a.lien_original } : {}),
   };
   if (news) g.push({ ...news, ...base, '@type': 'NewsArticle', '@id': `${url}#richSnippet` });
   else g.push({ '@type': 'BlogPosting', '@id': `${url}#richSnippet`, ...base,

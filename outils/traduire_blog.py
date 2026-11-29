@@ -54,7 +54,10 @@ GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Pro
           'Wolverine', 'Deadpool', 'Ghost Rider', 'Doctor Strange', 'Teenage Mutant Ninja Turtles', 'Power Rangers',
           'Ghostbusters', 'Jurassic Park', 'Back to the Future', 'Lord of the Rings', 'Godzilla', 'Batman', 'Superman',
           'Wonder Woman', 'Justice League', 'Looney Tunes', 'Hello Kitty', 'Mickey Mouse', 'Disney', 'Pixar', 'Marvel',
-          'Marvel Studios', 'Marvel Comics', 'DC Comics', 'Image Comics', 'Dynamite Entertainment', 'Ablaze']
+          'Marvel Studios', 'Marvel Comics', 'DC Comics', 'Image Comics', 'Dynamite Entertainment', 'Ablaze',
+          # titres d'œuvres abrégés (« …connecting the 2019 film to Doomsday »)
+          'Doomsday', 'Endgame', 'Infinity War', 'Secret Wars', 'Civil War', 'Age of Ultron', 'Thunderbolts',
+          'Multiverse of Madness', 'No Way Home', 'Far From Home', 'Wakanda Forever', 'Ragnarok', 'Love and Thunder']
 REMPLACER = {'figures': 'figurines', 'figure': 'figurine', 'gems': 'gemmes'}
 # Expressions fixes : anglais → français imposé (la traduction automatique les rate)
 FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de comic',
@@ -62,7 +65,7 @@ FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de 
          'drop day': 'jour du drop', 'trailer': 'bande-annonce', 'craft': 'fabriquer', 'crafting': 'fabrication'}
 MOIS_JOURS = re.compile(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|On|In|At|The)\b')
 # Suite de mots à majuscule (avec « of », « the », « & »… au milieu), ou mot + numéro
-NOMS = re.compile(r"\b[A-Z][\w'’\-]*(?:(?:\s+(?:of|the|vs\.?|x))*(?::\s+|\s+)(?:[A-Z][\w'’\-]*|#\d+|\d+))+(?:\s+#\d+)?|\b[A-Z][\w'’\-]*\s+#\d+")
+NOMS = re.compile(r"\b[A-Z][\w\-]*(?:(?:\s+(?:of|the|vs\.?|x))*(?::\s+|\s+)(?:[A-Z][\w\-]*\.?|#\d+|\d+))+(?:\s+#\d+)?|\b[A-Z][\w\-]*\s+#\d+")
 
 
 def note(msg):
@@ -180,7 +183,7 @@ class Traducteur:
             return k
         for n in sorted(self.connus, key=len, reverse=True):
             s = s.replace(n, garder_txt(n))
-        s = re.sub(r"\b[A-Z][\w'’\-]*\s+#\d+", lambda m: garder(m), s)
+        s = re.sub(r"\b[A-Z][\w\-]*\s+#\d+", lambda m: garder(m), s)
         fixes = {}
         for i, (en, fr) in enumerate(sorted(FIXES.items(), key=lambda x: -len(x[0]))):
             k = f'Zqf{i:02d}x'
@@ -190,7 +193,9 @@ class Traducteur:
                 s = s2
         for m, j in self.jetons.items():
             s = re.sub(rf'\b{re.escape(m)}\b', j, s, flags=re.I)
-        if titre:  # titres anglais en majuscules à chaque mot : en minuscules (hors noms gardés)
+        s = re.sub(r"(Zq[a-z0-9]+x)(\.?)['’]s\b", r"\1\2", s)
+        s = re.sub(r"\b([A-Z][\w\-]*\.?)['’]s\b", r"\1", s)  # autres noms propres
+        if titre or titre_anglais(texte):  # titres anglais en majuscules à chaque mot : en minuscules (hors noms gardés)
             s = re.sub(r'\b([A-Z])([a-z]{2,})\b', lambda m: m.group(1).lower() + m.group(2), s)
         out = self.tr.translate(s, 'en', 'fr')
         for m, j in self.jetons.items():
@@ -199,10 +204,20 @@ class Traducteur:
             out = re.sub(k, v, out, flags=re.I)
         for k, v in fixes.items():
             out = re.sub(k, v, out, flags=re.I)
+        out = re.sub(r"(?<=[\w.])[=\-]S\b|(?<=Jr\.)S\b", '', out)  # restes de possessif (sécurité)
         out = dates_fr(out.strip())
-        if titre and out:
+        if (titre or titre_anglais(texte)) and out:
             out = out[0].upper() + out[1:]
         return out
+
+
+def titre_anglais(p):
+    """Ligne courte écrite en majuscule à chaque mot (intertitre anglais)."""
+    m = re.findall(r"[A-Za-z][\w'’\-]*", p)
+    if not (2 <= len(m) <= 14) or len(p) > 110 or re.search(r'[.!?]$', p):
+        return False
+    grands = [w for w in m if len(w) > 3]
+    return bool(grands) and sum(w[0].isupper() for w in grands) / len(grands) >= 0.7
 
 
 MOIS_FR = 'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre'
@@ -243,8 +258,32 @@ def en_html(paras_fr):
     return '\n'.join(out)
 
 
+def recoller(paras):
+    """Un titre en italique sort du texte en ligne à part (« … for / Avengers:
+    Doomsday / , giving … ») : on recolle les trois morceaux. Seulement quand la
+    ligne d'après commence par une ponctuation ou une minuscule."""
+    out, i = [], 0
+    suite = lambda x: bool(re.match(r'^[,.;:!?)\]»]|^[a-z]', x or ''))
+    while i < len(paras):
+        p = paras[i]
+        nxt = paras[i + 1] if i + 1 < len(paras) else ''
+        if out and not re.search(r'[.!?:]$', out[-1]) and len(p) <= 60 and suite(nxt):
+            colle = '' if re.match(r'^[,.;:!?)\]»]', nxt) else ' '
+            out[-1] = f'{out[-1]} {p}{colle}{nxt}'
+            i += 2
+            continue
+        if out and suite(p) and not re.search(r'[.!?:]$', out[-1]):
+            out[-1] = out[-1] + ('' if re.match(r'^[,.;:!?)\]»]', p) else ' ') + p
+        else:
+            out.append(p)
+        i += 1
+    return out
+
+
 def traduire_article(src, trad):
-    paras = [p.strip() for p in re.split(r'\n+', src['content']) if p.strip()]
+    paras = recoller([p.strip() for p in re.split(r'\n+', src['content']) if p.strip()])
+    if paras and paras[0].strip().lower().rstrip('.') == src['title'].strip().lower().rstrip('.'):
+        paras = paras[1:]  # le titre répété en tête (déjà le H1)
     trad.noms(paras)
     fr = [trad(p) for p in paras]
     titre = trad(src['title'], titre=True).rstrip('.')
