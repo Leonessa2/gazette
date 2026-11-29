@@ -16,6 +16,7 @@ const id = `nl-${variante}`;
       <input id={id} type="email" name={CHAMPS.email} placeholder="ton@email.fr" aria-label="Adresse e-mail" autocomplete="email" required>
       <input type="text" name={CHAMPS.piege} value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="nl-piege">
       <input type="hidden" name={CHAMPS.langue} value="fr">
+      <input type="hidden" name={CHAMPS.type} value="simple">
       <button type="submit">S'abonner</button>
     </form>
     <p class="nl-consent">J'accepte de recevoir la lettre mensuelle de VeVe France. Désinscription en un clic dans chaque e-mail. <a href="/privacy-policy/">Confidentialité</a></p>
@@ -26,6 +27,7 @@ const id = `nl-${variante}`;
     <input type="email" name={CHAMPS.email} placeholder="ton@email.fr" aria-label="Adresse e-mail" autocomplete="email" required>
     <input type="text" name={CHAMPS.piege} value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="nl-piege">
     <input type="hidden" name={CHAMPS.langue} value="fr">
+      <input type="hidden" name={CHAMPS.type} value="simple">
     <button type="submit">S'abonner gratuitement</button>
   </form>
 ))}
