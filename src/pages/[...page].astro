@@ -3,14 +3,16 @@
 // Pages du site (/omi/, /veve-club/, /a-propos/, /a-propos/preda/…),
 // lues dans l'onglet Articles du Sheet (type = page). Titre, description,
 // canonique et robots Rank Math repris tels quels ; texte converti depuis la
-// page affichée. L'accueil, /veve-blog/ et /inscription/ ont leur propre gabarit.
+// page affichée. L'accueil, /veve-blog/, /inscription/ et les pages de
+// src/lib/pages-v14.mjs (Club, Boutique, OMI, Vevepedia, Museum) ont leur propre gabarit.
 import Base from '../layouts/Base.astro';
 import Ariane from '../components/Ariane.astro';
 import { contenu, SITE } from '../lib/donnees.mjs';
 import { graphePage, imageSchema } from '../lib/seo.mjs';
+import { ADRESSES_V14 } from '../lib/pages-v14.mjs';
 export function getStaticPaths() {
   return contenu().pages
-    .filter((p) => p.adresse !== '/' && p.adresse !== '/veve-blog/' && p.adresse !== '/inscription/' && !p.adresse.startsWith('/blog/'))
+    .filter((p) => p.adresse !== '/' && p.adresse !== '/veve-blog/' && p.adresse !== '/inscription/' && !p.adresse.startsWith('/blog/') && !ADRESSES_V14.includes(p.adresse))
     .map((p) => ({ params: { page: decodeURIComponent(p.adresse.slice(1, -1)) }, props: { p } }));
 }
 const { p } = Astro.props;

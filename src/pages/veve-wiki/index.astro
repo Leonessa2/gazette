@@ -1,0 +1,67 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-wiki/index.astro (29/11/2026)
+// Vevepedia (barre des rubriques de la maquette V14) : le lexique VeVe en
+// français et nos guides. Les fiches détaillées des objets vivent sur
+// vevewiki.com (projet vevewiki) : on y renvoie au lieu de les copier
+// (jamais deux pages sur le même sujet dans le réseau).
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Figurine from '../../components/Figurine.astro';
+import CarteArticle from '../../components/CarteArticle.astro';
+import { figurines } from '../../lib/accueil.mjs';
+import { pageV14, articlesDe } from '../../lib/pages-v14.mjs';
+import { SITE } from '../../lib/donnees.mjs';
+const LEXIQUE = [
+  ['Collectible', "Objet numérique en 3D (figurine, statue, véhicule, œuvre) sous licence officielle, vendu en édition limitée et exposable dans l'application."],
+  ['Comic', 'Bande dessinée numérique sous licence (Marvel, DC, Image…), avec sa couverture et ses pages, vendue en exemplaires numérotés.'],
+  ['Drop', "Sortie d'un nouveau collectible ou comic sur la boutique VeVe, à une date et une heure annoncées à l'avance."],
+  ['Rareté', "Niveau de chaque version d'une pièce : Common, Uncommon, Rare, Ultra Rare, Secret Rare. Plus la rareté est haute, plus le tirage est petit."],
+  ['Tirage', "Nombre d'exemplaires d'une pièce pour une rareté donnée. Chaque exemplaire porte son numéro d'édition."],
+  ['Floor', 'Le prix le plus bas demandé sur le marché pour une pièce à un moment donné : le repère le plus suivi par les collectionneurs.'],
+  ['ATH et ATL', "« All Time High » et « All Time Low » : le plus haut et le plus bas historique du prix d'une pièce."],
+  ['Marché', "L'endroit de l'application où les collectionneurs revendent et achètent des pièces entre eux, après le drop."],
+  ['Showroom', 'Une vitrine en 3D où tu exposes tes collectibles et tes comics, à partager avec la communauté.'],
+  ['Mint', "La création d'un exemplaire sur la blockchain, avec son numéro et son propriétaire."],
+  ['Burn', "Retirer définitivement de la circulation une pièce ou des OMI. Les pièces brûlées n'existent plus."],
+  ['OMI', "Le token de l'écosystème VeVe, créé par ECOMI. Son cours est suivi sur notre page OMI."],
+];
+const lienLexique = { Drop: '/veve-market/', Floor: 'https://veveprice.com/market/', OMI: '/omi/' };
+const figs = figurines(3, 7);
+const guides = articlesDe(['intemporelsveve', 'intemporelsomi', 'intemporels-stickerverse'], 6);
+const url = `${SITE}/veve-wiki/`;
+const termes = { '@type': 'DefinedTermSet', '@id': `${url}#lexique`, name: 'Lexique VeVe', inLanguage: 'fr-FR',
+  hasDefinedTerm: LEXIQUE.map(([n, d]) => ({ '@type': 'DefinedTerm', name: n, description: d, inDefinedTermSet: { '@id': `${url}#lexique` } })) };
+const { m, etapes, ld, og, robots } = pageV14('/veve-wiki/', { extra: [termes] });
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class="p-hero">
+    <div class="p-copy">
+      <span class="kick">Le lexique VeVe</span>
+      <h1 class="p-title">Vevepedia</h1>
+      <p>Tous les mots de VeVe expliqués simplement, en français : de la rareté au floor, du drop au showroom. De quoi suivre chaque conversation du Club.</p>
+      <div class="cta"><a class="btn-c" href="#lexique">Lire le lexique</a><a class="btn-g" href="/inscription/">Débuter sur VeVe</a></div>
+    </div>
+    {figs.length >= 3 && <div class="db-vis" aria-hidden="true"><div class="db-ring"></div><Figurine f={figs[0]} classe="v1" /><Figurine f={figs[1]} classe="v2" lazy={false} /><Figurine f={figs[2]} classe="v3" /></div>}
+  </section>
+
+  <div class="h-sec" id="lexique"><h2>Le lexique</h2></div>
+  <section class="rules lexique">
+    {LEXIQUE.map(([n, d]) => <div id={`terme-${n.toLowerCase().replace(/[^a-z]+/g, '-')}`}><b>{lienLexique[n] ? <a href={lienLexique[n]}>{n}</a> : n}</b><span>{d}</span></div>)}
+  </section>
+
+  {guides.length > 0 && <>
+    <div class="h-sec" id="guides"><h2>Nos guides</h2><a class="lnk" href="/blog/category/veve/intemporelsveve/">Tous les guides →</a></div>
+    <div class="list">{guides.map((a) => <CarteArticle a={a} />)}</div>
+  </>}
+
+  <div class="h-sec" id="fiches"><h2>Les fiches des collectibles et des comics</h2></div>
+  <section class="perks">
+    <a class="perk glow c-sw" href="https://vevewiki.com/"><h3>VeVe Wiki ↗</h3><p>Chaque collectible et chaque comic a sa fiche : licence, raretés, tirages, dates de sortie.</p></a>
+    <a class="perk glow c-mk" href="https://veveprice.com/market/"><h3>VeVe Price ↗</h3><p>Le floor, les ventes et l'historique des prix de chaque pièce, mis à jour chaque jour.</p></a>
+    <a class="perk glow c-dr" href="/veve-museum/"><h3>Le Museum</h3><p>Les dernières pièces VeVe exposées en vitrine, avec leur cartel.</p></a>
+    <a class="perk glow c-gd" href="/veve-club/"><h3>Le Club</h3><p>Un mot inconnu ? Pose la question sur le Discord de VeVe France.</p></a>
+  </section>
+</main>
+</Base>

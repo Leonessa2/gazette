@@ -1,0 +1,79 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-club/index.astro (29/11/2026)
+// Le Club (maquette V14, club.html) : la communauté Discord de VeVe France.
+// Chiffres réels seulement : membres du Discord relevés à la construction
+// (facultatif), drops à venir de la release drops (CONTRAT.md v5). Les
+// messages, membres en ligne, lives et clubs d'exemple de la maquette ne
+// sont pas repris.
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Figurine from '../../components/Figurine.astro';
+import { drops, figurines, discord, entier, jourFr, heureParis } from '../../lib/accueil.mjs';
+import { pageV14 } from '../../lib/pages-v14.mjs';
+const DISCORD = 'https://discord.gg/vevefrance';
+const d = discord();
+const fig = figurines(1, 5)[0];
+const maintenant = new Date().toISOString().slice(0, 10);
+const prochains = drops().filter((x) => x.aVenir && x.date >= maintenant).slice(0, 4);
+const FAQ = [
+  ['Comment rejoindre le Club VeVe France ?', "Clique sur « Rejoindre le Discord » : l'invitation ouvre le serveur VeVe France dans Discord (application ou navigateur). Il suffit d'un compte Discord."],
+  ['Le Club est-il gratuit ?', "Oui. L'accès au Discord du Club est gratuit et sans engagement."],
+  ['Faut-il un compte VeVe pour participer ?', "Non. Tu peux rejoindre le Club pour découvrir VeVe avant de t'inscrire. Pour débuter, suis notre guide « Débuter sur VeVe »."],
+  ['Le Club donne-t-il des conseils d\'investissement ?', "Non. On parle collection, drops et actualité. Toute décision d'achat ou de vente t'appartient."],
+];
+const { m, url, etapes, ld, og, robots } = pageV14('/veve-club/', { faq: FAQ });
+const C = ['c-mv', 'c-gd', 'c-sw', 'c-dr'];
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class="club-hero">
+    <Figurine f={fig} classe="ch-mascot" lazy={false} />
+    <div class="ch-copy">
+      {d && <span class="live-dot">Plus de {entier(d.membres)} membres sur Discord</span>}
+      <h1 class="p-title">Le Club VeVe France</h1>
+      <p>La communauté française des collectionneurs VeVe : alertes drops, entraide et actus en français, tous les jours sur Discord.</p>
+      <div class="cta"><a class="btn-club big" href={DISCORD}>Rejoindre le Discord</a><a class="btn-g" href="#avantages">Voir les avantages</a></div>
+      <div class="ch-stats">
+        {d && <div><b>{entier(d.membres)}+</b><small>membres</small></div>}
+        <div><b>100 %</b><small>en français</small></div>
+        <div><b>Gratuit</b><small>sans engagement</small></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="h-sec" id="avantages"><h2>Ce que tu trouves au Club</h2></div>
+  <section class="perks">
+    <div class="perk glow c-dr"><h3>Alertes drops</h3><p>Les sorties de la boutique VeVe annoncées à l'avance, avec l'heure en France.</p></div>
+    <div class="perk glow c-sw"><h3>Entraide</h3><p>Une question sur une rareté, un transfert ou un showroom ? Les membres répondent.</p></div>
+    <div class="perk glow c-mv"><h3>Actus en français</h3><p>Les annonces VeVe et les articles de VeVe France, résumés et discutés.</p></div>
+    <div class="perk glow c-gd"><h3>Marché et OMI</h3><p>Les classements, le cours de l'OMI et les prix du marché, partagés chaque jour.</p></div>
+  </section>
+
+  {prochains.length > 0 && <>
+    <div class="h-sec" id="agenda"><h2>Prochains drops</h2><a class="lnk" href="/veve-market/">Tous les drops →</a></div>
+    <section class="events">
+      {prochains.map((x, i) => <div class={`ev glow ${C[i % 4]}`} data-fin={x.instant || `${x.date}T23:59:00+01:00`}>
+        <span class="evd"><b>{jourFr(x.date, x.heure, { day: '2-digit' })}</b>{jourFr(x.date, x.heure, { month: 'short' })}</span>
+        <div><h3>{x.nom}</h3><p>{[x.heure ? `${heureParis(x.date, x.heure)} (heure de Paris)` : 'Heure non annoncée', x.marque, x.raretes.join(', ')].filter(Boolean).join(' · ')}</p></div>
+        <span class={`tag ${C[i % 4]}`}>{x.type === 'comic' ? 'Comic' : 'Collectible'}</span>
+      </div>)}
+    </section>
+  </>}
+
+  <div class="h-sec" id="regles"><h2>L'esprit du Club</h2></div>
+  <section class="rules">
+    <div><b>Respect</b><span>Pas d'insultes, pas de harcèlement. On est là pour partager une passion.</span></div>
+    <div><b>Pas de conseil financier</b><span>On parle collection, pas promesses de gains.</span></div>
+    <div><b>Pas d'arnaque</b><span>Personne de VeVe France ne te demandera ton mot de passe ni ta phrase de récupération. Jamais.</span></div>
+  </section>
+
+  <div class="h-sec" id="faq"><h2>Questions fréquentes</h2></div>
+  <section class="faq">
+    {FAQ.map(([q, r], i) => <details open={i === 0}><summary>{q}</summary><p>{r}</p></details>)}
+  </section>
+  <p class="sec-intro">Nouveau sur VeVe ? <a href="/inscription/">Suis le guide pour débuter</a>, puis découvre <a href="/veve-market/">les drops de la semaine</a> et <a href="/omi/">le cours de l'OMI</a>.</p>
+
+  <section class="club-final"><h2>Prêt à rejoindre le Club ?</h2><a class="btn-club big" href={DISCORD}>Rejoindre le Discord</a></section>
+</main>
+</Base>

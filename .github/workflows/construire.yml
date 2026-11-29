@@ -135,6 +135,15 @@ jobs:
               echo "::notice title=Donnée absente::$f illisible, bloc masqué."
             fi
           done
+          # Club : nombre de membres du Discord VeVe France (invitation publique,
+          # sans jeton ni donnée personnelle). Absent = chiffre masqué.
+          if curl -fsSL --retry 2 -m 20 -o .donnees/discord.json \
+               "https://discord.com/api/v10/invites/vevefrance?with_counts=true"; then
+            echo "discord.json : $(wc -c < .donnees/discord.json) octets"
+          else
+            rm -f .donnees/discord.json
+            echo "::notice title=Donnée absente::membres du Discord illisibles, chiffre masqué."
+          fi
           # Bannières (CONTRAT.md v2, section 5)
           if curl -fsSL --retry 2 -m 30 -o .donnees/bannieres.csv \
                https://github.com/Leonessa2/jetonveve/releases/download/bannieres/bannieres.csv; then

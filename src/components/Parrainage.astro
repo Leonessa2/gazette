@@ -4,9 +4,13 @@
 // de VeVe France, marqué « sponsored ». Sans figurine : les images de la
 // maquette ne vont pas dans le dépôt (règle « Images »).
 export const LIEN_PARRAINAGE = 'https://veve.sjv.io/VeVeFrance';
+import Figurine from './Figurine.astro';
+import { figurines } from '../lib/accueil.mjs';
+const f = figurines(1, 1)[0];
 ---
-<aside class="ref-box sans-fig" aria-label="Parrainage VeVe">
+<aside class={`ref-box${f ? '' : ' sans-fig'}`} aria-label="Parrainage VeVe">
   <div class="ref-in">
+    <Figurine f={f} classe="ref-fig" />
     <div class="ref-tx">
       <span class="ref-k"><span class="gem" aria-hidden="true">✦</span>Parrainage</span>
       <p class="ref-t">Rejoignez VeVe dès aujourd'hui et recevez <b>un collectible gratuit*</b>.</p>

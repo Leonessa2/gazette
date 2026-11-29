@@ -1,0 +1,70 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-museum/index.astro (29/11/2026)
+// Le Museum (maquette V14, museum.html) : les dernières pièces VeVe (release
+// drops, CONTRAT.md v5) exposées en vitrines, avec leur cartel. La
+// « collection VeVe France » et les chiffres d'exemple de la maquette ne sont
+// pas repris. Images du CDN de VeVe, jamais stockées.
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Figurine from '../../components/Figurine.astro';
+import { pieces, regrouperComics, figurines, entier, jourFr } from '../../lib/accueil.mjs';
+import { pageV14 } from '../../lib/pages-v14.mjs';
+const toutes = regrouperComics(pieces());
+const salles = [['comic', 'Salle des comics'], ['collectible', 'Salle des collectibles'], ['rare', 'Raretés : Ultra Rare et plus']];
+const exposees = toutes.slice(0, 48);
+// Pièce de la semaine : la plus rare (plus petit tirage), collectible d'abord
+const piece = [...toutes].filter((p) => p.tirage).sort((a, b) => (a.type === b.type ? a.tirage - b.tirage : a.type === 'collectible' ? -1 : 1))[0];
+const figs = figurines(3, 9);
+const licences = new Set(exposees.map((p) => p.licence).filter(Boolean)).size;
+const debut = exposees.length ? exposees.reduce((a, b) => (b.date < a ? b.date : a), exposees[0].date) : '';
+const { m, url, etapes, ld, og, robots } = pageV14('/veve-museum/');
+const cartel = (p) => [p.licence || p.marque, p.rarete, p.tirage ? `${entier(p.tirage)} ex.` : ''].filter(Boolean).join(' · ');
+const date = (p) => jourFr(p.date, p.heure, { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class="mus-hero">
+    {figs.length >= 3 && <div class="mh-wall" aria-hidden="true"><span class="mh-spot"></span><Figurine f={figs[0]} classe="mh-a" lazy={false} /><Figurine f={figs[1]} classe="mh-b" lazy={false} /><Figurine f={figs[2]} classe="mh-c" lazy={false} /><span class="mh-floor"></span></div>}
+    <div class="mh-copy">
+      <span class="kick">Le Museum VeVe France</span>
+      <h1 class="p-title">Le Museum</h1>
+      <p>Les dernières pièces VeVe exposées comme dans un musée : chaque collectible et chaque comic a sa vitrine et son cartel.</p>
+      {exposees.length > 0 && <div class="ch-stats"><div><b>{exposees.length}</b><small>pièces exposées</small></div>{licences > 0 && <div><b>{licences}</b><small>licences</small></div>}{debut && <div><b>{jourFr(debut, '', { day: 'numeric', month: 'short' })}</b><small>première sortie exposée</small></div>}</div>}
+    </div>
+  </section>
+
+  {piece && <section class="piece" id="piece">
+    <div class="pc-stage"><span class="pc-spot"></span><img class="fond" src={piece.image} alt={piece.nom} width="660" height="870" decoding="async" referrerpolicy="no-referrer" /></div>
+    <div class="pc-info">
+      <span class="kick">Pièce de la semaine</span>
+      <h2>{piece.nom}</h2>
+      <p>La pièce la plus rare des dernières sorties : {piece.tirage === 1 ? 'un seul exemplaire existe' : `seulement ${entier(piece.tirage)} exemplaires`}{piece.rarete && `, en ${piece.rarete}`}.</p>
+      <div class="cartel big-cartel"><div class="tt">{piece.nom}</div><div class="sub">{piece.type === 'comic' ? 'Comic' : 'Collectible'}{piece.licence && ` · ${piece.licence}`}</div>
+        <dl>{piece.marque && <><dt>Série</dt><dd>{piece.marque}</dd></>}<dt>Rareté</dt><dd>{piece.rarete}</dd><dt>Tirage</dt><dd>{entier(piece.tirage)} {piece.tirage === 1 ? 'exemplaire' : 'exemplaires'}</dd><dt>Sortie</dt><dd>{date(piece)}</dd></dl></div>
+    </div>
+  </section>}
+
+  {exposees.length > 0 && <>
+    <div class="h-sec" id="collection"><h2>La collection</h2></div>
+    <div class="toolbar"><div class="chips-row" role="group" aria-label="Salle" data-filtre="mGrid">
+      <button type="button" data-v="all" aria-pressed="true">Toutes les salles</button>
+      {salles.map(([v, n]) => <button type="button" data-v={v} aria-pressed="false">{n}</button>)}
+    </div></div>
+    <section class="vitrines-grid" id="mGrid">
+      {exposees.map((p) => <figure class="vitrine" data-cat={`${p.type}${p.rang >= 3 ? ' rare' : ''}`}>
+        <span class="v-stage"><img src={p.image} alt={p.nom} width="660" height="870" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>
+        <figcaption class="cartel-s"><b>{p.nom}</b><small>{cartel(p)}</small><small>{date(p)}</small></figcaption>
+      </figure>)}
+    </section>
+  </>}
+
+  <div class="h-sec" id="visiter"><h2>Continuer la visite</h2></div>
+  <section class="perks">
+    <a class="perk glow c-dr" href="/veve-market/"><h3>La boutique</h3><p>Les prochaines sorties, avec l'heure à Paris et le prix boutique.</p></a>
+    <a class="perk glow c-mk" href="https://veveprice.com/market/"><h3>Les prix ↗</h3><p>Le floor et l'historique de chaque pièce sur VeVe Price.</p></a>
+    <a class="perk glow c-sw" href="/veve-wiki/"><h3>Vevepedia</h3><p>Rareté, tirage, floor : le lexique pour lire un cartel.</p></a>
+    <a class="perk glow c-gd" href="/veve-club/"><h3>Le Club</h3><p>Montre tes showrooms à la communauté sur Discord.</p></a>
+  </section>
+</main>
+</Base>

@@ -71,3 +71,62 @@ export function courbe(serie, l = 120, h = 20) {
   const min = Math.min(...serie), max = Math.max(...serie), e = max - min || 1;
   return serie.map((v, i) => `${i ? 'L' : 'M'}${(i * l / (serie.length - 1)).toFixed(1)} ${(h - 2 - (v - min) / e * (h - 4)).toFixed(1)}`).join(' ');
 }
+
+// ── Collectibles sur les pages (identité du site, demande de Preda du 29/11) ──
+// Images VeVe affichées depuis le CDN de VeVe, jamais stockées (règle Images).
+// Elles ont un fond (aucune source détourée, réponse du Scrapeur) : elles
+// s'affichent en cartes (classe « fond »). Source : release drops (CONTRAT.md v5).
+// Une pièce = une ligne de drops.csv (un objet et sa rareté).
+export function pieces() {
+  const vues = new Set();
+  return lireCsv(lire('.donnees/drops.csv'))
+    .filter((l) => l.nom && https(l.image) && /^\d{4}-\d{2}-\d{2}$/.test(l.date_sortie || '') && !vues.has(l.uuid) && vues.add(l.uuid))
+    .map((l) => ({ uuid: l.uuid, type: l.type === 'comic' ? 'comic' : 'collectible', nom: l.nom, marque: l.marque || '', licence: l.licence || '',
+      date: l.date_sortie, heure: /^\d{2}:\d{2}$/.test(l.heure_utc || '') ? l.heure_utc : '', image: imageLegere(l.image),
+      tirage: nombre(l.tirage), rarete: nomRarete(l.rarete), rang: RARETES.indexOf(l.rarete), prix: nombre(l.prix_boutique), aVenir: l.statut === 'a_venir' }))
+    .sort((a, b) => (a.date === b.date ? b.rang - a.rang : a.date < b.date ? 1 : -1));
+}
+// Figurines : des collectibles variés (une série après l'autre), les plus
+// récents d'abord ; « decalage » change les pièces d'un emplacement à l'autre.
+export function figurines(n = 3, decalage = 0) {
+  const parSerie = new Map();
+  for (const p of pieces()) if (p.type === 'collectible') { const k = p.marque || p.nom; if (!parSerie.has(k)) parSerie.set(k, []); parSerie.get(k).push(p); }
+  const l = [], g = [...parSerie.values()];
+  for (let i = 0; g.some((x) => x[i]); i++) for (const x of g) if (x[i]) l.push(x[i]);
+  if (!l.length) return [];
+  return Array.from({ length: Math.min(n, l.length) }, (_, i) => l[(i + decalage) % l.length]);
+}
+// Un comic sort en plusieurs raretés avec la même couverture : une carte par
+// numéro (raretés réunies, tirages additionnés) ; collectibles inchangés.
+export function regrouperComics(liste) {
+  const vus = new Map(), r = [];
+  for (const p of liste) {
+    if (p.type !== 'comic') { r.push(p); continue; }
+    const k = `${p.nom}|${p.date}`;
+    if (!vus.has(k)) { const c = { ...p, raretes: [p.rarete].filter(Boolean) }; vus.set(k, c); r.push(c); continue; }
+    const c = vus.get(k);
+    if (p.rarete && !c.raretes.includes(p.rarete)) c.raretes.push(p.rarete);
+    c.tirage = (c.tirage || 0) + (p.tirage || 0); c.rang = Math.max(c.rang, p.rang); c.aVenir = c.aVenir || p.aVenir;
+    if (!c.prix && p.prix) c.prix = p.prix;
+  }
+  for (const c of r) if (c.raretes && c.raretes.length > 1) c.rarete = `${c.raretes.length} raretés`;
+  return r;
+}
+// Club : nombre de membres du Discord (relevé à la construction, facultatif),
+// arrondi à la centaine inférieure (« plus de 1 300 »).
+export function discord() {
+  let j = null; try { j = JSON.parse(lire('.donnees/discord.json') || 'null'); } catch { j = null; }
+  const m = nombre(j && j.approximate_member_count);
+  return m && m >= 100 ? { membres: Math.floor(m / 100) * 100 } : null;
+}
+export const entier = (n) => fr(n, { maximumFractionDigits: 0 });
+// Date en français (« 3 déc. »), fuseau de Paris pour les drops à heure
+export function jourFr(date, heure = '', o = { day: 'numeric', month: 'short' }) {
+  const d = new Date(heure ? `${date}T${heure}:00Z` : `${date}T12:00:00Z`);
+  return isNaN(d) ? '' : new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'Europe/Paris' }).format(d);
+}
+export const heureParis = (date, heure) => (heure ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(`${date}T${heure}:00Z`)).replace(':', ' h ') : '');
+// Série complète de l'OMI (120 jours) pour la page /omi/
+export function omiSerie() {
+  return lireCsv(lire('.donnees/omi.csv')).map((l) => ({ jour: l.jour || l.date || '', prix: nombre(l.prix_usd) })).filter((x) => x.prix !== null && /^\d{4}-\d{2}-\d{2}$/.test(x.jour));
+}

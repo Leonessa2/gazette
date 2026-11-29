@@ -21,6 +21,9 @@ const ru = une ? rubrique(une) : null;
 const url = page === 1 && canoniqueP1 ? canoniqueP1 : SITE + (page === 1 ? base : `${base}page/${page}/`);
 const titre = page === 1 ? titreSeo : titreSeo.replace(/ - VeVe France$/, ` - Page ${page} sur ${total} - VeVe France`);
 const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(page > 1 ? [{ nom: `Page ${page}` }] : [])];
+import Figurine from './Figurine.astro';
+import { figurines } from '../lib/accueil.mjs';
+const figMini = figurines(1, 2)[0];
 ---
 <Base titre={titre} description={description} canonique={url} robots={robots} page="articles" og={imagePage ? { image: imagePage } : {}}
   ld={graphePage({ url, nom: titre, description, etapes, type: 'CollectionPage' })}>
@@ -57,7 +60,7 @@ const etapes = [{ nom: 'Accueil', href: '/' }, { nom: nomFil, href: base }, ...(
     <aside class="side">
       <OmiMini />
       <div class="box"><h4>Sujets du moment</h4><div class="tagcloud">{sujets.map((t) => <a href={t.href}>{t.nom}</a>)}</div></div>
-      <a class="mini-club sans-fig" href="https://discord.gg/vevefrance"><span><b>Les alertes drops</b><small>Sur le Discord du Club</small></span></a>
+      <a class={`mini-club${figMini ? '' : ' sans-fig'}`} href="https://discord.gg/vevefrance"><Figurine f={figMini} /><span><b>Les alertes drops</b><small>Sur le Discord du Club</small></span></a>
     </aside>
   </section>
 </main>

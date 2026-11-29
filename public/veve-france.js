@@ -129,4 +129,19 @@
     function start(){if(L.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(()=>show((cur+1)%links.length),6000)}
     box.hidden=false;show(0);start();
   });
+
+  // Pages V14 (Club, Boutique, OMI, Museum) : filtres sans adresse à paramètre
+  document.querySelectorAll('[data-filtre]').forEach(g=>{
+    const box=document.getElementById(g.dataset.filtre); if(!box) return;
+    const bs=[...g.querySelectorAll('button[data-v]')], items=[...box.children].filter(x=>x.dataset.cat!==undefined);
+    bs.forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;bs.forEach(x=>x.setAttribute('aria-pressed',x===b));
+      items.forEach(it=>{it.hidden=!(v==='all'||it.dataset.cat.split(' ').includes(v))})}));
+  });
+  // Graphe de l'OMI : une courbe par période, dessinée à la construction
+  document.querySelectorAll('[data-graphe]').forEach(c=>{
+    const bs=[...c.querySelectorAll('button[data-r]')], ps=[...c.querySelectorAll('[data-periode]')];
+    bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));ps.forEach(p=>{p.hidden=p.dataset.periode!==b.dataset.r})}));
+  });
+  // Drops passés retirés au chargement (la page est construite à l'avance)
+  document.querySelectorAll('[data-fin]').forEach(e=>{const t=Date.parse(e.dataset.fin);if(t&&t<Date.now())e.hidden=true});
 })();

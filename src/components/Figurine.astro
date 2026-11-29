@@ -1,0 +1,7 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Figurine.astro (29/11/2026)
+// Un collectible VeVe affiché comme une carte (image avec fond, depuis le CDN
+// de VeVe, jamais stockée). Décor : alt vide, sauf si « nom » est demandé.
+const { f, classe = '', lazy = true, nom = false } = Astro.props;
+---
+{f && <img class={`fond ${classe}`.trim()} src={f.image} alt={nom ? f.nom : ''} width="660" height="870" loading={lazy ? 'lazy' : undefined} decoding="async" referrerpolicy="no-referrer" />}

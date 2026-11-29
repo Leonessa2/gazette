@@ -1,0 +1,98 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/omi/index.astro (29/11/2026)
+// OMI (maquette V14, omi.html) : release cours-omi du Scrapeur (CONTRAT.md
+// v5 : gate.io OMI_USDT, 120 jours, variation sur 7 jours). Courbes 7 j,
+// 30 j et 120 j dessinées à la construction (aucun appel au chargement).
+// Capitalisation, volume et offre de la maquette : pas de source, non repris.
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import CarteArticle from '../../components/CarteArticle.astro';
+import { omi, omiSerie, prixOmi, variation, sens, jourFr } from '../../lib/accueil.mjs';
+import { pageV14, articlesDe } from '../../lib/pages-v14.mjs';
+const o = omi();
+const serie = omiSerie();
+const W = 600, H = 220;
+const trace = (l) => {
+  if (l.length < 2) return null;
+  const min = Math.min(...l.map((x) => x.prix)), max = Math.max(...l.map((x) => x.prix)), e = max - min || 1;
+  const pts = l.map((x, i) => [i * W / (l.length - 1), H - 14 - (x.prix - min) / e * (H - 34)]);
+  const ligne = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const v = (l.at(-1).prix / l[0].prix - 1) * 100;
+  return { ligne, aire: `${ligne} L${W} ${H} L0 ${H} Z`, fin: pts.at(-1), v,
+    axe: [l[0], l[Math.floor(l.length / 2)], l.at(-1)].map((x) => jourFr(x.jour, '', { day: 'numeric', month: 'short' })) };
+};
+const PERIODES = [['7j', '7 j', 8], ['30j', '30 j', 31], ['120j', '120 j', 120]]
+  .map(([id, nom, n]) => ({ id, nom, t: trace(serie.slice(-n)) })).filter((p) => p.t);
+const haut = serie.length ? serie.reduce((a, b) => (b.prix > a.prix ? b : a)) : null;
+const bas = serie.length ? serie.reduce((a, b) => (b.prix < a.prix ? b : a)) : null;
+const releve = o && /^\d{4}-\d{2}-\d{2}/.test(o.mesure) ? jourFr(o.mesure.slice(0, 10), '', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const actus = articlesDe(['omi', 'intemporelsomi', 'stackr'], 6);
+const FAQ = [
+  ["Qu'est-ce que l'OMI ?", "L'OMI est le token de l'écosystème VeVe, créé par ECOMI, l'entreprise derrière l'application. Il vit sur une blockchain : on peut le détenir dans un portefeuille et le suivre sur les plateformes d'échange."],
+  ["D'où vient le cours affiché ?", "Du marché OMI/USDT de la plateforme gate.io, relevé une fois par jour. C'est un repère indicatif, pas un prix en temps réel."],
+  ["VeVe France donne-t-il des conseils d'investissement ?", "Jamais. Nos articles expliquent et résument l'actualité. Toute décision d'achat ou de vente t'appartient."],
+  ["Comment suivre l'actualité de l'OMI ?", "Nos articles OMI sont réunis plus bas sur cette page, et le Club VeVe France sur Discord relaie les annonces officielles."],
+];
+const { m, url, etapes, ld, og, robots } = pageV14('/omi/', { faq: FAQ, modifie: o && o.mesure ? o.mesure : '' });
+const couleur = (v) => (v < 0 ? '#FF3B4E' : '#38D987');
+const p0 = PERIODES.find((p) => p.id === '30j') || PERIODES[0];
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class="p-hero omi-hero" id="cours">
+    <div class="p-copy">
+      <span class="kick">Le token de VeVe</span>
+      <h1 class="p-title">OMI</h1>
+      <p>Le cours, les chiffres clés et l'essentiel à comprendre sur la monnaie de l'écosystème VeVe, expliqué simplement et en français.</p>
+      <p class="warn">Rien ici n'est un conseil financier.</p>
+    </div>
+    {o && p0 && <div class="chart-card" data-graphe>
+      <div class="cc-top">
+        <div><small>Cours de l'OMI{releve && ` · ${releve}`}</small><b class="price">{prixOmi(o.prix)}</b><span class={sens(o.variation)}>{variation(o.variation)} <small style="display:inline">sur 7 jours</small></span></div>
+        {PERIODES.length > 1 && <div class="range" role="group" aria-label="Période">
+          {PERIODES.map((p) => <button type="button" data-r={p.id} aria-pressed={p === p0 ? 'true' : 'false'}>{p.nom}</button>)}
+        </div>}
+      </div>
+      {PERIODES.map((p) => <div data-periode={p.id} hidden={p !== p0}>
+        <svg class="big-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Cours de l'OMI sur ${p.nom} : ${variation(p.t.v)}`}>
+          <defs><linearGradient id={`og${p.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={couleur(p.t.v)} stop-opacity=".28"/><stop offset="1" stop-color={couleur(p.t.v)} stop-opacity="0"/></linearGradient></defs>
+          <g stroke="rgba(255,255,255,.06)"><line x1="0" y1="55" x2="600" y2="55"/><line x1="0" y1="110" x2="600" y2="110"/><line x1="0" y1="165" x2="600" y2="165"/></g>
+          <path fill={`url(#og${p.id})`} d={p.t.aire}/>
+          <path fill="none" stroke={couleur(p.t.v)} stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" d={p.t.ligne}/>
+        </svg>
+        <div class="axis">{p.t.axe.map((a) => <span>{a}</span>)}</div>
+      </div>)}
+    </div>}
+  </section>
+
+  {o && <section class="kpis">
+    <div><small>Prix</small><b>{prixOmi(o.prix)}</b><span>OMI / USDT</span></div>
+    <div><small>Variation 7 jours</small><b class={sens(o.variation)}>{variation(o.variation)}</b><span>par rapport à J−7</span></div>
+    {haut && <div><small>Plus haut sur {serie.length} jours</small><b>{prixOmi(haut.prix)}</b><span>{jourFr(haut.jour, '', { day: 'numeric', month: 'long' })}</span></div>}
+    {bas && <div><small>Plus bas sur {serie.length} jours</small><b>{prixOmi(bas.prix)}</b><span>{jourFr(bas.jour, '', { day: 'numeric', month: 'long' })}</span></div>}
+  </section>}
+  {o && <p class="small-note" style="margin-top:12px">Source : gate.io (OMI/USDT), clôture quotidienne. Relevé par VeVe France{releve && ` le ${releve}`}.</p>}
+
+  <div class="h-sec" id="comprendre"><h2>Comprendre l'OMI</h2></div>
+  <section class="split">
+    <div class="prose">
+      <p class="lede">L'OMI est le token associé à l'écosystème VeVe. Il fait le lien entre les collectibles numériques, la plateforme et sa communauté.</p>
+      <p>Il a été créé par ECOMI, l'entreprise qui développe l'application VeVe. On peut le détenir dans un portefeuille, le suivre sur les plateformes d'échange, et l'utiliser dans certaines fonctionnalités de l'écosystème.</p>
+      <p>Son cours bouge avec le marché des cryptomonnaies et avec l'activité de VeVe. Sur VeVe France, on l'affiche à titre indicatif et on explique l'actualité, sans jamais te dire quoi acheter.</p>
+      <a class="btn-g" href="/blog/category/omi/">Lire nos articles sur l'OMI →</a>
+    </div>
+  </section>
+
+  {actus.length > 0 && <>
+    <div class="h-sec" id="actus-omi"><h2>Actus OMI</h2><a class="lnk" href="/blog/category/omi/">Toutes les actus →</a></div>
+    <div class="list">{actus.map((a) => <CarteArticle a={a} />)}</div>
+  </>}
+
+  <div class="h-sec" id="faq"><h2>Questions fréquentes</h2></div>
+  <section class="faq">
+    {FAQ.map(([q, r], i) => <details open={i === 0}><summary>{q}</summary><p>{r}</p></details>)}
+  </section>
+  <p class="sec-intro">Pour les prix des comics et collectibles, voir <a href="https://veveprice.com/market/">VeVe Price</a> ; pour les sorties de la semaine, <a href="/veve-market/">la boutique VeVe</a>.</p>
+</main>
+</Base>

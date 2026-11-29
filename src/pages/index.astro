@@ -10,7 +10,8 @@ import Bannieres from '../components/Bannieres.astro';
 import DropsHero from '../components/DropsHero.astro';
 import Classements from '../components/Classements.astro';
 import OmiMini from '../components/OmiMini.astro';
-import { drops, classements } from '../lib/accueil.mjs';
+import { drops, classements, figurines } from '../lib/accueil.mjs';
+import Figurine from '../components/Figurine.astro';
 import { contenu, rubrique, resume, dateFr, minutes, vignette, SITE } from '../lib/donnees.mjs';
 import Photo from '../components/Photo.astro';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
@@ -25,6 +26,7 @@ const lesDrops = drops();
 const tops = classements();
 const avecDrops = lesDrops.length > 0;
 const actus = avecDrops ? articles.slice(0, 12) : articles.slice(5, 17);
+const figs = figurines(4);
 const H1 = "VeVe France · l'actualité VeVe en français";
 const blog = articles.filter((a) => a.categories.includes('redac')).slice(0, 3);
 const url = p.canonique || `${SITE}/`;
@@ -49,7 +51,8 @@ const titre = p.titre_seo || 'VeVe France';
   </section>
   </>}
   <Acces />
-  <a class="start-band sans-fig" href="/inscription/">
+  <a class={`start-band${figs.length >= 3 ? '' : ' sans-fig'}`} href="/inscription/">
+    {figs.length >= 3 && <span class="sb-figs" aria-hidden="true">{figs.slice(0, 3).map((f) => <Figurine f={f} />)}</span>}
     <span class="sb-tx"><span class="sb-k"><span class="gem" aria-hidden="true">✦</span>Nouveau sur VeVe&nbsp;?</span><b>Débute ta collection avec un collectible offert*</b><small>Le guide pas à pas : inscription, sécurité, premiers pas et vocabulaire.</small></span>
     <span class="sb-go">Suivre le guide <em>→</em></span>
   </a>
@@ -76,6 +79,7 @@ const titre = p.titre_seo || 'VeVe France';
     <aside class="side">
       <OmiMini />
       <div class="club-card glow">
+        <Figurine f={figs[3] || figs[0]} classe="mascot" />
         <h4>Rejoins les collectionneurs du Club VeVe France</h4>
         <ul class="perks-mini"><li>Alertes drops</li><li>Lives et entraide</li><li>Showrooms de la communauté</li></ul>
         <a class="btn-club" href="https://discord.gg/vevefrance">Rejoindre le Discord</a>
