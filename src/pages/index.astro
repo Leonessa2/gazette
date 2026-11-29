@@ -12,6 +12,7 @@ import Classements from '../components/Classements.astro';
 import OmiMini from '../components/OmiMini.astro';
 import { drops, classements, figurines } from '../lib/accueil.mjs';
 import Figurine from '../components/Figurine.astro';
+import Newsletter from '../components/Newsletter.astro';
 import { contenu, rubrique, resume, dateFr, minutes, vignette, SITE } from '../lib/donnees.mjs';
 import Photo from '../components/Photo.astro';
 import { graphePage, ROBOTS_INDEX } from '../lib/seo.mjs';
@@ -85,6 +86,7 @@ const titre = p.titre_seo || 'VeVe France';
         <a class="btn-club" href="https://discord.gg/vevefrance">Rejoindre le Discord</a>
         <a class="club-more" href="/veve-club/">Découvrir le Club →</a>
       </div>
+      <Newsletter />
     </aside>
   </section>
   {blog.length > 0 && <>

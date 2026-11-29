@@ -17,6 +17,7 @@ import { SITE, urlImage } from '../lib/donnees.mjs';
 import { srcsetWebp } from '../lib/webp.mjs';
 import { MARQUE, IMAGE_DEFAUT, jsonLd } from '../lib/seo.mjs';
 import { omi, prixOmi, variation, sens } from '../lib/accueil.mjs';
+import { FORMULAIRE } from '../lib/newsletter.mjs';
 
 const { titre, description = '', canonique, robots, og = {}, ld = null, page = 'page', precharger = null } = Astro.props;
 // Sur l'essai (essai.vevefrance.fr), toutes les pages sont en noindex (A.10) ;
@@ -113,7 +114,7 @@ const o = omi();
       <p class="legal">Informations fournies uniquement à des fins de divertissement, jamais de conseil financier. Site de fans, indépendant de VeVe. Visuels © VeVe et ayants droit.</p>
     </div>
     <div><h5>VeVe</h5><ul><li><a href="/inscription/">Débuter sur VeVe</a></li><li><a href="/blog/">Actualités</a></li><li><a href="/veve-blog/">Blog</a></li><li><a href="/veve-wiki/">Wiki</a></li><li><a href="/veve-tracker/">Tracker</a></li><li><a href="/omi/">OMI</a></li></ul></div>
-    <div><h5>Communauté</h5><ul><li><a href="/veve-club/">Club</a></li><li><a href="https://discord.gg/vevefrance">Discord</a></li><li><a href="/veve-mediatech/">Médiathèque</a></li><li><a href="/veve-museum/">Museum</a></li><li><a href="/veve-feed/">Veve Feed</a></li></ul></div>
+    <div><h5>Communauté</h5><ul><li><a href="/veve-club/">Club</a></li><li><a href="https://discord.gg/vevefrance">Discord</a></li><li><a href="/veve-mediatech/">Médiathèque</a></li><li><a href="/veve-museum/">Museum</a></li><li><a href="/veve-feed/">Veve Feed</a></li>{FORMULAIRE && <li><a href="/newsletter/">La lettre mensuelle</a></li>}</ul></div>
     <div><h5>Suivre</h5><ul><li><a href="https://twitter.com/VeVe_France">X</a></li><li><a href="https://www.youtube.com/VeVeFrance">YouTube</a></li><li><a href="https://instagram.com/VeVeFrance.FR">Instagram</a></li><li><a href="https://tiktok.com/@vevefrance">TikTok</a></li><li><a href="/feed/">Flux RSS</a></li></ul></div>
   </div>
   <p class="proto"><a href="/privacy-policy/">Mentions légales</a></p>

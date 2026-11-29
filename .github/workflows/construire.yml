@@ -48,7 +48,9 @@
 #   secret ou variable SHEET_SCRAPEUR_ID : identifiant du Sheet du Scrapeur
 #            (onglet 📝C-BLOG, lu seulement) ; variables facultatives
 #            TRADUCTION_DEPUIS (AAAA-MM-JJ, défaut 2026-11-29) et
-#            TRADUCTION_MAX (articles par passage, défaut 5).
+#            TRADUCTION_MAX (articles par passage, défaut 5) ;
+#   variable NEWSLETTER_FORMULAIRE : adresse du formulaire Brevo de la lettre
+#            mensuelle (https://….sibforms.com/serve/…) ; vide = aucun module.
 
 name: Construire vevefrance
 
@@ -242,6 +244,9 @@ jobs:
 
       - name: Construire (essai = tout en noindex ; vrai site = robots de Rank Math)
         if: env.CONTENU == 'sheet'
+        env:
+          # Adresse du formulaire Brevo de la lettre mensuelle (variable, vide = pas de module)
+          NEWSLETTER_FORMULAIRE: ${{ vars.NEWSLETTER_FORMULAIRE }}
         run: npm run build
 
       # Vrai site : ce contrôle refuse aussi tout réglage d'essai resté dans

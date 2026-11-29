@@ -1,0 +1,31 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/Newsletter.astro (29/11/2026)
+// Formulaire d'inscription à la lettre mensuelle (maquette V14 : carte
+// « nl2 » et page newsletter.html), envoyé directement à Brevo, sans script
+// tiers. Rien d'affiché tant que NEWSLETTER_FORMULAIRE est vide.
+import { FORMULAIRE, CHAMPS } from '../lib/newsletter.mjs';
+const { variante = 'carte' } = Astro.props;
+const id = `nl-${variante}`;
+---
+{FORMULAIRE && (variante === 'carte' ? (
+  <div class="nl2">
+    <div class="nl2-top"><span class="nl2-k"><b>La lettre VeVe France</b><small>Une fois par mois</small></span></div>
+    <h4>Tout VeVe, une fois par mois</h4>
+    <ul class="nl2-list"><li>Les drops du mois, à l'heure française</li><li>Les classements et le cours de l'OMI</li><li>Le meilleur des articles et du Club</li></ul>
+    <form class="nl2-form" method="post" action={FORMULAIRE}>
+      <input id={id} type="email" name={CHAMPS.email} placeholder="ton@email.fr" aria-label="Adresse e-mail" autocomplete="email" required>
+      <input type="text" name={CHAMPS.piege} value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="nl-piege">
+      <input type="hidden" name={CHAMPS.langue} value="fr">
+      <button type="submit">S'abonner</button>
+    </form>
+    <p class="nl-consent">J'accepte de recevoir la lettre mensuelle de VeVe France. Désinscription en un clic dans chaque e-mail. <a href="/privacy-policy/">Confidentialité</a></p>
+    <a class="nl2-more" href="/newsletter/">La lettre en détail <span>→</span></a>
+  </div>
+) : (
+  <form class="nlp-form big" method="post" action={FORMULAIRE}>
+    <input type="email" name={CHAMPS.email} placeholder="ton@email.fr" aria-label="Adresse e-mail" autocomplete="email" required>
+    <input type="text" name={CHAMPS.piege} value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="nl-piege">
+    <input type="hidden" name={CHAMPS.langue} value="fr">
+    <button type="submit">S'abonner gratuitement</button>
+  </form>
+))}

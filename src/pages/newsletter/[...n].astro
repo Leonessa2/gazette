@@ -1,0 +1,54 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/newsletter/[...n].astro (29/11/2026)
+// /newsletter/ (inscription, maquette V14 newsletter.html), /newsletter/merci/
+// et /newsletter/confirmee/ (pages de retour réglées dans le formulaire Brevo,
+// noindex). Construites seulement si NEWSLETTER_FORMULAIRE est posée.
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import Figurine from '../../components/Figurine.astro';
+import { FORMULAIRE } from '../../lib/newsletter.mjs';
+import { figurines } from '../../lib/accueil.mjs';
+import { graphePage, ROBOTS_INDEX, ROBOTS_NOINDEX } from '../../lib/seo.mjs';
+import { SITE } from '../../lib/donnees.mjs';
+export function getStaticPaths() {
+  if (!FORMULAIRE) return [];
+  return [{ params: { n: undefined } }, { params: { n: 'merci' } }, { params: { n: 'confirmee' } }];
+}
+const { n } = Astro.params;
+const PAGES = {
+  '': { titre: 'La lettre VeVe France : tout VeVe une fois par mois', h1: 'Tout VeVe, une fois par mois.', robots: ROBOTS_INDEX,
+    description: "La lettre mensuelle gratuite de VeVe France : les drops du mois à l'heure française, les classements, le cours de l'OMI et le meilleur des articles. Désinscription en un clic." },
+  merci: { titre: 'Vérifie ta boîte mail - VeVe France', h1: 'Vérifie ta boîte mail.', robots: ROBOTS_NOINDEX,
+    description: "Clique sur le lien de confirmation reçu par e-mail pour t'inscrire à la lettre de VeVe France." },
+  confirmee: { titre: "C'est fait ! - VeVe France", h1: "C'est fait !", robots: ROBOTS_NOINDEX,
+    description: 'Ton inscription à la lettre mensuelle de VeVe France est confirmée.' },
+};
+const m = PAGES[n || ''];
+const url = `${SITE}/newsletter/${n ? `${n}/` : ''}`;
+const etapes = [{ nom: 'Accueil', href: '/' }, ...(n ? [{ nom: 'La lettre', href: '/newsletter/' }] : []), { nom: n ? m.h1.replace(/\.$/, '') : 'La lettre' }];
+const figs = figurines(2, 11);
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={m.robots} page="page"
+  ld={graphePage({ url, nom: m.titre, description: m.description, etapes })}>
+<main class="in nlp">
+  <Ariane etapes={etapes} />
+  {!n ? <section class="nlp-hero" id="inscription">
+    <div class="nlp-copy">
+      <span class="kick">La lettre VeVe France</span>
+      <h1>{m.h1}</h1>
+      <p class="nlp-lede">Les drops du mois avec l'heure française, les classements, le cours de l'OMI et le meilleur des articles. Un seul e-mail par mois.</p>
+      <Newsletter variante="page" />
+      <p class="nl-consent">J'accepte de recevoir la lettre mensuelle de VeVe France. Désinscription en un clic dans chaque e-mail. <a href="/privacy-policy/">Politique de confidentialité</a></p>
+      <ul class="nlp-chips"><li>Gratuite</li><li>Une fois par mois</li><li>Désinscription en un clic</li><li>Jamais de conseil financier</li></ul>
+    </div>
+    {figs.length >= 2 && <div class="db-vis" aria-hidden="true"><div class="db-ring"></div><Figurine f={figs[0]} classe="v1" lazy={false} /><Figurine f={figs[1]} classe="v3" lazy={false} /></div>}
+  </section> : <section class="p-hero">
+    <div class="p-copy">
+      <h1 class="p-title">{m.h1}</h1>
+      <p>{n === 'merci' ? "Un e-mail de confirmation vient de partir. Clique sur le lien qu'il contient pour valider ton inscription (pense à regarder dans les courriers indésirables)." : "Ton inscription est confirmée. Rendez-vous au début du mois pour la prochaine lettre."}</p>
+      <div class="cta"><a class="btn-c" href="/">Retour à l'accueil</a><a class="btn-g" href="/veve-club/">Rejoindre le Club</a></div>
+    </div>
+  </section>}
+</main>
+</Base>

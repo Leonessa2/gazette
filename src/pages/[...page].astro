@@ -10,6 +10,7 @@ import Ariane from '../components/Ariane.astro';
 import { contenu, SITE } from '../lib/donnees.mjs';
 import { graphePage, imageSchema } from '../lib/seo.mjs';
 import { ADRESSES_V14 } from '../lib/pages-v14.mjs';
+import { FORMULAIRE } from '../lib/newsletter.mjs';
 export function getStaticPaths() {
   return contenu().pages
     .filter((p) => p.adresse !== '/' && p.adresse !== '/veve-blog/' && p.adresse !== '/inscription/' && !p.adresse.startsWith('/blog/') && !ADRESSES_V14.includes(p.adresse))
@@ -30,7 +31,7 @@ const image = p.image ? { src: p.image, width: p.image_largeur, height: p.image_
   <Ariane etapes={etapes} />
   <article class="post">
     <header class="post-head"><h1>{p.titre}</h1></header>
-    <div class="post-grid"><div class="post-body"><Fragment set:html={p.contenu_html} /></div></div>
+    <div class="post-grid"><div class="post-body"><Fragment set:html={p.contenu_html} />{FORMULAIRE && p.adresse === '/privacy-policy/' && <><h2 id="lettre-mensuelle">Lettre mensuelle</h2><p>Si vous vous inscrivez à la lettre mensuelle, votre adresse e-mail est confiée à Brevo (France), notre prestataire d'envoi, et sert uniquement à cet envoi. Chaque lettre contient un lien de désinscription en un clic.</p></>}</div></div>
   </article>
 </main>
 </Base>
