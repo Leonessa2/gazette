@@ -1,6 +1,7 @@
 // Dépôt : Leonessa2/gazette — fichier : src/lib/bannieres.mjs (28/11/2026)
 // Bannières VeVe du moment : lues dans .donnees/bannieres.csv quand le
-// Scrapeur publiera la release `bannieres` (CONTRAT.md v2). Absent = liste vide.
+// Scrapeur publie la release `bannieres` (CONTRAT.md v2, section 5),
+// téléchargée par construire.yml. Absent = liste vide.
 import { readFileSync, existsSync } from 'node:fs';
 export function bannieres() {
   const f = '.donnees/bannieres.csv';

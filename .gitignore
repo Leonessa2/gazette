@@ -7,3 +7,6 @@ moteur/
 # il est lu dans le Sheet privé au moment de construire.
 sites/*/editorial/
 *.tsv
+
+# Données du Scrapeur téléchargées à la construction (bannières)
+.donnees/

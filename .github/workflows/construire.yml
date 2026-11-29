@@ -1,4 +1,4 @@
-# Dépôt : Leonessa2/gazette — fichier : .github/workflows/construire.yml (28/11/2026)
+# Dépôt : Leonessa2/gazette — fichier : .github/workflows/construire.yml (29/11/2026)
 #
 # Construire vevefrance.fr en fichiers statiques et, si demandé, l'envoyer sur
 # l'ESSAI (essai.vevefrance.fr) ou, le jour de la bascule seulement, sur le
@@ -115,6 +115,42 @@ jobs:
           pip install -q -r moteur/editorial/requirements.txt
           sed -i "s/SHEET_ID_ICI/$SHEET_ID/" sites/vevefrance/manifest.yml
           python moteur/editorial/lire_sheet.py --site vevefrance
+
+      # Bannières VeVe du moment (CONTRAT.md v2, section 5 : release
+      # « bannieres » de Leonessa2/jetonveve, remplacée chaque jour). Simple
+      # décor : fichier absent ou vide = emplacement masqué, la construction
+      # continue.
+      - name: Prendre les bannières VeVe (facultatif)
+        if: inputs.contenu == 'sheet'
+        run: |
+          mkdir -p .donnees
+          if curl -fsSL --retry 2 -m 30 -o .donnees/bannieres.csv \
+               https://github.com/Leonessa2/jetonveve/releases/download/bannieres/bannieres.csv; then
+            # Vitesse du site : une bannière dont l'image dépasse 1 Mo est écartée.
+            python3 - <<'PY'
+          import csv, urllib.request
+          f = '.donnees/bannieres.csv'
+          lignes = list(csv.DictReader(open(f, encoding='utf-8')))
+          gardees = []
+          for b in lignes:
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(b['image_ordinateur'], method='HEAD'), timeout=20)
+                  taille = int(r.headers.get('Content-Length') or 0)
+              except Exception:
+                  taille = 0
+              if 0 < taille <= 1_000_000:
+                  gardees.append(b)
+              else:
+                  print(f"écartée ({taille} octets) : {b['image_ordinateur']}")
+          with open(f, 'w', encoding='utf-8', newline='') as o:
+              w = csv.DictWriter(o, fieldnames=['position', 'image_ordinateur', 'image_mobile', 'lien'], extrasaction='ignore', lineterminator='\n')
+              w.writeheader(); w.writerows(gardees)
+          print(f'Bannières gardées : {len(gardees)} sur {len(lignes)}')
+          PY
+          else
+            rm -f .donnees/bannieres.csv
+            echo "::notice title=Bannières absentes::release bannieres illisible, emplacement masqué."
+          fi
 
       - uses: actions/setup-node@v4
         if: inputs.contenu == 'sheet'

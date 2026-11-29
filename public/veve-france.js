@@ -120,11 +120,11 @@
     L=L.filter(b=>b&&b.img);if(!L.length)return;
     box.innerHTML='';const links=[],dots=document.createElement('div');dots.className='dots';
     L.forEach((b,i)=>{const a=document.createElement('a');a.href=b.lien||'https://www.veve.me/';a.target='_blank';a.rel='noopener';
-      const im=document.createElement('img');im.src=b.img;im.alt=b.alt||'';im.loading=i?'lazy':'eager';im.referrerPolicy='no-referrer';
+      const im=document.createElement('img');im.alt=b.alt||'';im.referrerPolicy='no-referrer';if(i)im.dataset.src=b.img;else{im.src=b.img;im.loading='lazy'}
       im.onerror=()=>{a.remove();};a.appendChild(im);box.appendChild(a);links.push(a);
       if(L.length>1){const d=document.createElement('button');d.type='button';d.setAttribute('aria-label','Bannière '+(i+1));d.onclick=()=>show(i,true);dots.appendChild(d)}});
     const s=document.createElement('span');s.className='src';s.textContent='VeVe';box.appendChild(s);if(L.length>1)box.appendChild(dots);
-    let cur=0,t;function show(i,user){links.forEach((a,k)=>a.classList.toggle('on',k===i));[...dots.children].forEach((d,k)=>d.setAttribute('aria-current',k===i));cur=i;if(user){clearInterval(t);start()}}
+    let cur=0,t;const charge=k=>{const a=links[k];const im=a&&a.querySelector('img[data-src]');if(im){im.src=im.dataset.src;im.removeAttribute('data-src')}};function show(i,user){charge(i);charge((i+1)%links.length);links.forEach((a,k)=>a.classList.toggle('on',k===i));[...dots.children].forEach((d,k)=>d.setAttribute('aria-current',k===i));cur=i;if(user){clearInterval(t);start()}}
     function start(){if(L.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(()=>show((cur+1)%links.length),6000)}
     box.hidden=false;show(0);start();
   });
