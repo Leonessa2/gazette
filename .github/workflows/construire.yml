@@ -49,6 +49,8 @@
 #            (onglet 📝C-BLOG, lu seulement) ; variables facultatives
 #            TRADUCTION_DEPUIS (AAAA-MM-JJ, défaut 2026-11-29) et
 #            TRADUCTION_MAX (articles par passage, défaut 5) ;
+#   variable CALENDRIER_IMAGE_URL : adresse publique de l'image PNG du
+#            calendrier des drops de la semaine (facultatif, page Tracker) ;
 #   variable NEWSLETTER_FORMULAIRE : adresse du formulaire Brevo de la lettre
 #            mensuelle (https://….sibforms.com/serve/…) ; vide = aucun module.
 
@@ -181,6 +183,8 @@ jobs:
       # absent ou vide = bloc masqué, la construction continue.
       - name: Prendre les données VeVe du Scrapeur (facultatif)
         if: env.CONTENU == 'sheet'
+        env:
+          CALENDRIER_IMAGE_URL: ${{ vars.CALENDRIER_IMAGE_URL }}
         run: |
           mkdir -p .donnees
           # CONTRAT.md v5 (sections 6 à 8) : drops, cours de l'OMI, classements.
@@ -194,6 +198,16 @@ jobs:
               echo "::notice title=Donnée absente::$f illisible, bloc masqué."
             fi
           done
+          # Tracker : image du calendrier des drops de la semaine (celle du Discord),
+          # adresse publique donnée par la variable CALENDRIER_IMAGE_URL (facultatif).
+          if [ -n "${CALENDRIER_IMAGE_URL:-}" ] && curl -fsSL --retry 2 -m 30 -o /tmp/calendrier.png "$CALENDRIER_IMAGE_URL" \
+             && [ "$(head -c 8 /tmp/calendrier.png | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] \
+             && [ "$(wc -c < /tmp/calendrier.png)" -le 3000000 ]; then
+            mkdir -p public/veve-tracker && cp /tmp/calendrier.png public/veve-tracker/calendrier-des-drops.png
+            echo "calendrier.png : $(wc -c < /tmp/calendrier.png) octets"
+          else
+            echo "::notice title=Donnée absente::image du calendrier non récupérée, bloc masqué."
+          fi
           # Club : nombre de membres du Discord VeVe France (invitation publique,
           # sans jeton ni donnée personnelle). Absent = chiffre masqué.
           if curl -fsSL --retry 2 -m 20 -o .donnees/discord.json \

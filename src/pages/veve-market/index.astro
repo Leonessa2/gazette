@@ -5,14 +5,13 @@
 // La maquette montrait une boutique de produits VeVe France d'exemple : elle
 // n'existe pas, la page présente donc la boutique VeVe (même adresse, même
 // sujet que les recherches « veve market »). Prix boutique en dollars, tels
-// que publiés par VeVe ; les prix du marché restent sur VeVe Price.
+// que publiés par VeVe. Aucun lien vers un site de prix (demande de Preda).
 import Base from '../../layouts/Base.astro';
 import Ariane from '../../components/Ariane.astro';
 import Figurine from '../../components/Figurine.astro';
 import Classements from '../../components/Classements.astro';
 import { pieces, regrouperComics, figurines, classements, dollars, entier, jourFr, heureParis } from '../../lib/accueil.mjs';
 import { pageV14 } from '../../lib/pages-v14.mjs';
-const MARKET = 'https://veveprice.com/market/';
 const toutes = regrouperComics(pieces());
 const maintenant = new Date().toISOString().slice(0, 10);
 const liste = [...toutes.filter((p) => p.aVenir && p.date >= maintenant).sort((a, b) => (a.date + a.heure < b.date + b.heure ? -1 : 1)),
@@ -23,7 +22,7 @@ const fig = figurines(1, 4)[0];
 const FAQ = [
   ['Quelle différence entre la boutique et le marché VeVe ?', "La boutique (les drops) vend les nouveautés au prix fixé par VeVe, à une date et une heure annoncées. Le marché permet ensuite aux collectionneurs de revendre et d'acheter entre eux : c'est là que se forme le floor."],
   ['À quelle heure sortent les drops en France ?', "Chaque carte de cette page affiche l'heure de sortie à Paris quand VeVe l'annonce. Pour les comics, VeVe donne souvent la date seule."],
-  ['Où voir le prix d\'un collectible sur le marché ?', "Sur VeVe Price, qui suit chaque jour le floor, les ventes et l'historique des prix des comics et collectibles VeVe."],
+  ['Où voir le prix d\'un collectible sur le marché ?', "Dans l'application VeVe, onglet Market. Des trackers indépendants suivent aussi les floors : ils sont listés sur notre page Tracker."],
   ['VeVe France vend-il des collectibles ?', "Non. Les achats se font dans l'application VeVe. VeVe France présente les sorties et l'actualité, sans conseil d'investissement."],
 ];
 const { m, url, etapes, ld, og, robots } = pageV14('/veve-market/', { faq: FAQ });
@@ -38,7 +37,7 @@ const quand = (p) => (p.aVenir && p.date >= maintenant ? 'Sortie ' : 'Sorti ') +
       <span class="kick">La boutique VeVe, en français</span>
       <h1 class="p-title">VeVe <em>Market</em></h1>
       <p>Les comics et collectibles qui sortent sur VeVe, semaine par semaine : date et heure à Paris, rareté, tirage et prix boutique.</p>
-      <div class="cta"><a class="btn-c" href={MARKET}>Les prix du marché sur VeVe Price ↗</a></div>
+      <div class="cta"><a class="btn-c" href="/veve-tracker/">Le calendrier des drops</a><a class="btn-g" href="/classements/">Les classements</a></div>
       <div class="checks"><span>Heures de sortie à Paris</span><span>Raretés et tirages</span><span>Mis à jour avec les drops</span></div>
     </div>
     {vedette && <div class="sh-feat">
@@ -62,7 +61,7 @@ const quand = (p) => (p.aVenir && p.date >= maintenant ? 'Sortie ' : 'Sorti ') +
         <article class="prod glow" data-cat={`${p.type}${av ? ' avenir' : ''}`}>
           <div class="pv-p">{av && <span class="pbadge">À venir</span>}<img class="fond" src={p.image} alt={p.nom} width="660" height="870" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></div>
           <div class="pinfo"><h3>{p.nom}</h3><p>{cartel(p)}</p><p>{quand(p)}</p></div>
-          <div class="pbuy">{p.prix ? <b>{dollars(p.prix)}</b> : <small>Prix non publié</small>}<a class="add" href={MARKET}>Prix du marché ↗</a></div>
+          <div class="pbuy">{p.prix ? <b>{dollars(p.prix)}</b> : <small>Prix non publié</small>}</div>
         </article>); })}
     </section>
     <p class="shop-note">Prix boutique en dollars, tels qu'annoncés par VeVe. Les achats se font dans l'application VeVe.</p>

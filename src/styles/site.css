@@ -116,3 +116,44 @@ figure.vitrine{margin:0;cursor:default}
    1 320 px ; au-delà de 1 600 px d'écran, le site s'élargit jusqu'à 1 560 px.
    La colonne de texte des articles garde sa largeur de lecture. */
 @media (min-width:1600px){.in{max-width:1560px}}
+/* Veve Feed (29/11) : avatar en carte collectible, réseaux, liens des posts */
+.xav.big img.fond{width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:none;border:0}
+.xstats a{color:var(--soft);text-decoration:none;font-weight:600}.xstats a:hover{color:#fff}
+.xpost .xav{display:grid;place-items:center;font:800 13px var(--f-head);color:#fff;background:linear-gradient(135deg,var(--bleu),var(--rouge))}
+.xact a{color:var(--soft);text-decoration:none;font-weight:600}.xact a:hover{color:#fff}
+/* VeVe Tracker (29/11) */
+.cal-sem{font:800 20px/1.2 var(--f-head);margin:26px 0 12px}.cal-sem small{font:500 13px var(--f-body);color:var(--muted);margin-left:8px}
+.ev h4{margin:0 0 4px;font:700 16px var(--f-head)}.ev.passe{opacity:.62}
+.cal-image{margin:0}.cal-image img{display:block;max-width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}.cal-image figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.comptes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cpt-g{padding:16px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line)}.cpt-g h3{margin:0 0 10px;font:700 15px var(--f-head)}
+.cpt-g ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}.cpt-g a{display:inline-block;padding:6px 12px;border-radius:99px;border:1px solid var(--line-2);color:var(--fg);text-decoration:none;font-weight:600;font-size:14px}.cpt-g a:hover{border-color:#fff}
+.oc-em{display:grid;place-items:center;background:var(--card-2);color:#fff;font:800 13px var(--f-head)}
+/* Classements (29/11) : lignes sans lien (même grille que la maquette) */
+.rank-table li .rrow{display:grid;grid-template-columns:44px minmax(0,1fr) 100px 90px 80px;gap:12px;align-items:center;padding:12px 18px}
+@media (max-width:760px){.rank-table li .rrow{grid-template-columns:30px minmax(0,1fr) 64px 62px;padding:11px 12px;gap:8px}}
+.pdi img{object-position:center 20%}
+/* Museum : la galerie, mur courbe éclairé (inspiration shutabug.com), sans 3D lourde */
+.galerie{position:relative;height:540px;border-radius:24px;overflow:hidden;isolation:isolate;border:1px solid var(--line);
+  background:radial-gradient(1200px 300px at 50% -60px,#1f2433,#0d0f15 70%)}
+.galerie::before{content:"";position:absolute;left:-12%;right:-12%;top:11%;bottom:19%;z-index:-1;border-radius:50%/14%;
+  background:linear-gradient(180deg,#d9d4ca,#c4beb2);box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
+.galerie::after{content:"";position:absolute;left:0;right:0;bottom:0;height:24%;z-index:-1;
+  background:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.07),transparent 60%),linear-gradient(180deg,#1a1c22,#0b0c10)}
+.gal-mur{height:100%;overflow-x:auto;overflow-y:hidden;perspective:1100px;scrollbar-width:none;cursor:grab;scroll-snap-type:x proximity}
+.gal-mur::-webkit-scrollbar{display:none}.gal-mur.glisse{cursor:grabbing;scroll-snap-type:none}
+.gal-piste{display:flex;align-items:center;gap:70px;height:100%;padding:0 calc(50% - 80px);width:max-content;transform-style:preserve-3d}
+.gal-oeuvre{position:relative;margin:0;flex:none;width:160px;margin-top:-30px;display:flex;flex-direction:column;align-items:center;gap:14px;scroll-snap-align:center;transition:transform .25s ease-out;transform-style:preserve-3d}
+.gal-spot{position:absolute;top:-60px;left:50%;width:280px;height:330px;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,248,235,.35) 55%,transparent);z-index:-1}
+.gal-cadre{display:block;padding:10px;background:#fff;border:5px solid #1b1c20;box-shadow:0 18px 30px -12px rgba(0,0,0,.55)}
+.gal-cadre img{display:block;width:100%;height:auto;aspect-ratio:660/870;object-fit:cover;pointer-events:none;user-select:none}
+.gal-cartel{background:#faf8f3;color:#222;padding:6px 10px;border-radius:2px;max-width:200px;box-shadow:0 2px 6px rgba(0,0,0,.15);text-align:left}
+.gal-cartel b{display:block;font:700 12px/1.25 var(--f-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gal-cartel small{display:block;font-size:10.5px;color:#666}
+.gal-nav{position:absolute;top:50%;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.85);color:#111;font-size:26px;line-height:1;cursor:pointer;transform:translateY(-50%)}
+.gal-nav.prec{left:14px}.gal-nav.suiv{right:14px}
+.gal-aide{color:var(--muted)}
+@media (max-width:760px){.galerie{height:440px;border-radius:18px}.gal-oeuvre{width:130px}.gal-piste{gap:36px;padding:0 calc(50% - 65px)}.gal-nav{display:none}.gal-spot{width:220px;height:300px;top:-50px}}
+.wiki-plus{margin:34px 0 0;padding:14px 18px;border-left:3px solid var(--line-2);color:var(--soft);font-size:15px}
+.wiki-plus a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.xprofile.sans-couv{padding-top:22px}.xprofile.sans-couv .xid{margin-top:0;align-items:center}

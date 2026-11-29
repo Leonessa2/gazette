@@ -15,7 +15,7 @@ export const PAGES_V14 = {
   },
   '/veve-market/': {
     titre: 'VeVe Market : drops et boutique VeVe en français',
-    description: "Les comics et collectibles VeVe de la boutique, semaine par semaine : date et heure de sortie à Paris, rareté, tirage et prix boutique. Les prix du marché sur VeVe Price.",
+    description: "Les comics et collectibles VeVe de la boutique, semaine par semaine : date et heure de sortie à Paris, rareté, tirage et prix boutique, plus les classements du marché.",
     fil: 'Boutique',
   },
   '/omi/': {
@@ -33,14 +33,32 @@ export const PAGES_V14 = {
     description: "Les dernières pièces VeVe exposées comme dans un musée : collectibles et comics, avec leur cartel (licence, rareté, tirage, date de sortie). Mis à jour avec les drops.",
     fil: 'Museum',
   },
+  '/veve-feed/': {
+    titre: 'Veve Feed : les posts de VeVe France sur l\'actu VeVe',
+    description: "Les posts de VeVe France sur la communauté VeVe : sondages, idées, annonces et débats autour des collectibles, des comics et de l'OMI. Suivez-nous sur les réseaux.",
+    fil: 'Veve Feed',
+  },
+  '/veve-tracker/': {
+    titre: 'VeVe Tracker : calendrier des drops VeVe et trackers utiles',
+    description: "Le calendrier des drops VeVe semaine par semaine, à l'heure de Paris : comics et collectibles, raretés et tirages. Plus les trackers et les comptes à suivre.",
+    fil: 'Tracker',
+  },
+  '/classements/': {
+    titre: 'Classements VeVe : comics et collectibles qui montent',
+    description: "Les comics et collectibles VeVe dont le floor a le plus progressé sur 7 jours, avec au moins 5 ventes réelles : podium, rareté et évolution, mis à jour chaque jour.",
+    fil: 'Classements',
+  },
 };
-export const ADRESSES_V14 = Object.keys(PAGES_V14);
+// Anciennes pages remplacées : /veve-mediatech/ affiche les classements, avec
+// une canonique vers /classements/ (301 à poser côté serveur).
+export const REMPLACEES = { '/veve-mediatech/': '/classements/' };
+export const ADRESSES_V14 = [...Object.keys(PAGES_V14), ...Object.keys(REMPLACEES)];
 
 // Ligne du Sheet (dates, image de partage) et balises de la page
-export function pageV14(adresse, { modifie = '', faq = null, extra = [] } = {}) {
+export function pageV14(adresse, { modifie = '', faq = null, extra = [], canonique = '' } = {}) {
   const m = PAGES_V14[adresse];
   const p = contenu().pages.find((x) => x.adresse === adresse) || {};
-  const url = SITE + adresse;
+  const url = SITE + (canonique || adresse);
   const etapes = [{ nom: 'Accueil', href: '/' }, { nom: m.fil }];
   const [ipSrc, ipW, ipH] = String(p.image_partage || '').split('|');
   const image = p.image ? { src: p.image, width: p.image_largeur, height: p.image_hauteur, alt: m.titre } : ipSrc ? { src: ipSrc, width: ipW, height: ipH, alt: m.titre } : null;

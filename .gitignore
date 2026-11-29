@@ -11,3 +11,4 @@ sites/*/editorial/
 # Données du Scrapeur téléchargées à la construction (bannières)
 .donnees/
 __pycache__/
+public/veve-tracker/calendrier-des-drops.png

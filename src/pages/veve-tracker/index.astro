@@ -1,0 +1,89 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-tracker/index.astro (29/11/2026)
+// VeVe Tracker (demande de Preda du 29/11) : calendrier des drops semaine par
+// semaine (release drops, CONTRAT.md v5 : J−7 à J+14), image du calendrier
+// de la semaine à télécharger (celle du Discord, si construire.yml l'a
+// récupérée), trackers VeVe et comptes X à suivre.
+import { existsSync } from 'node:fs';
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Figurine from '../../components/Figurine.astro';
+import { drops, figurines, entier, jourFr, heureParis } from '../../lib/accueil.mjs';
+import { pageV14 } from '../../lib/pages-v14.mjs';
+const IMAGE = '/veve-tracker/calendrier-des-drops.png';
+const avecImage = existsSync('public' + IMAGE);
+// Semaines du lundi au dimanche (heure de Paris)
+const jour = (d) => new Date(`${d}T12:00:00Z`);
+const lundi = (d) => { const x = jour(d); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+const auj = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+const cetteSemaine = lundi(auj);
+const semaines = new Map();
+for (const x of drops()) { const k = lundi(x.date); if (!semaines.has(k)) semaines.set(k, []); semaines.get(k).push(x); }
+const ecart = (k) => Math.round((jour(k) - jour(cetteSemaine)) / 864e5 / 7);
+const nomSemaine = (k) => ({ '-1': 'La semaine dernière', 0: 'Cette semaine', 1: 'La semaine prochaine', 2: 'Dans deux semaines' })[ecart(k)] || `Semaine du ${jourFr(k, '', { day: 'numeric', month: 'long' })}`;
+const liste = [...semaines.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+const figs = figurines(3, 13);
+const TRACKERS = [
+  ['MyNFTTracker', 'https://mynfttracker.com/'], ['Vault Value', 'https://vaultvalue.com/'], ['VeVe Alpha', 'https://vevealpha.com/'],
+  ['VeVe Price', 'https://veveprice.com/'], ['VeVe Tracker', 'https://vevetracker.com/'],
+];
+const COMPTES = [
+  ['Actualité', ['VeVeInsights', 'VeVe_France', 'VeVeMovie']],
+  ['Créateurs de contenu', ['VeVePreda', 'RealRandyChavez']],
+  ['Comptes officiels et équipe', ['VeVe_Official', 'ecomi_', 'DavidYuNZ', 'My_Collectables', 'FosterHilt']],
+];
+const FAQ = [
+  ['À quelle heure sortent les drops VeVe en France ?', "Le calendrier affiche chaque heure de sortie à l'heure de Paris quand VeVe l'annonce. Pour les comics, VeVe donne souvent la date seule."],
+  ['Puis-je partager le calendrier ?', "Oui : téléchargez l'image du calendrier de la semaine et partagez-la où vous voulez, ou partagez simplement le lien de cette page."],
+  ['Comment être prévenu avant un drop ?', 'Le Club VeVe France annonce chaque sortie sur Discord, avec l\'heure en France.'],
+];
+const { m, url, etapes, ld, og, robots } = pageV14('/veve-tracker/', { faq: FAQ });
+const C = ['c-mv', 'c-dr', 'c-gd', 'c-sw'];
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class="p-hero">
+    <div class="p-copy">
+      <span class="kick">VeVe Tracker</span>
+      <h1 class="p-title">Le calendrier des drops</h1>
+      <p>Tous les drops VeVe semaine par semaine, à l'heure de Paris : comics et collectibles, raretés et tirages. Plus les meilleurs trackers et les comptes à suivre.</p>
+      <div class="cta">{avecImage ? <a class="btn-c" href={IMAGE} download="calendrier-drops-veve.png">Télécharger le calendrier de la semaine</a> : <a class="btn-c" href="#calendrier">Voir le calendrier</a>}<a class="btn-g" href="/veve-club/">Activer les alertes</a></div>
+    </div>
+    {figs.length >= 3 && <div class="db-vis" aria-hidden="true"><div class="db-ring"></div><Figurine f={figs[0]} classe="v1" /><Figurine f={figs[1]} classe="v2" lazy={false} /><Figurine f={figs[2]} classe="v3" /></div>}
+  </section>
+
+  {avecImage && <>
+    <div class="h-sec" id="image"><h2>Le calendrier de la semaine en image</h2><a class="lnk" href={IMAGE} download="calendrier-drops-veve.png">Télécharger ↓</a></div>
+    <figure class="cal-image"><a href={IMAGE} download="calendrier-drops-veve.png"><img src={IMAGE} alt="Calendrier des drops VeVe de la semaine" loading="lazy" decoding="async" /></a><figcaption>L'image publiée chaque semaine sur le Discord de VeVe France. Libre à partager.</figcaption></figure>
+  </>}
+
+  <div class="h-sec" id="calendrier"><h2>Calendrier des drops</h2></div>
+  {liste.length === 0 && <p class="sec-intro">Le calendrier se met à jour chaque jour : revenez bientôt.</p>}
+  {liste.map(([k, l]) => <>
+    <h3 class="cal-sem">{nomSemaine(k)} <small>du {jourFr(k, '', { day: 'numeric', month: 'short' })} au {jourFr(new Date(jour(k).getTime() + 6 * 864e5).toISOString().slice(0, 10), '', { day: 'numeric', month: 'short' })}</small></h3>
+    <section class="events">
+      {l.map((x, i) => { const passe = ecart(k) < 0 || x.date < auj; return (
+        <div class={`ev glow ${C[i % 4]}${passe ? ' passe' : ''}`}>
+          <span class="evd"><b>{jourFr(x.date, x.heure, { day: '2-digit' })}</b>{jourFr(x.date, x.heure, { weekday: 'short' })}</span>
+          <div><h4>{x.nom}</h4><p>{[x.heure ? `${heureParis(x.date, x.heure)} (Paris)` : 'Heure non annoncée', x.marque, x.raretes.join(', '), x.tirage ? `${entier(x.tirage)} ex.` : ''].filter(Boolean).join(' · ')}</p></div>
+          <span class={`tag ${passe ? '' : C[i % 4]}`}>{passe ? 'Sorti' : x.type === 'comic' ? 'Comic' : 'Collectible'}</span>
+        </div>); })}
+    </section>
+  </>)}
+
+  <div class="h-sec" id="trackers"><h2>Les trackers VeVe</h2></div>
+  <p class="sec-intro">Des sites indépendants pour suivre les prix, les floors et les collections VeVe.</p>
+  <section class="oclubs">
+    {TRACKERS.map(([n, u]) => <a class="oc" href={u} rel="noopener" target="_blank"><span class="oc-em">{n.replace(/[^A-Z]/g, '').slice(0, 2)}</span><span class="oc-tx"><b>{n}</b><small>{u.replace(/^https:\/\//, '').replace(/\/$/, '')}</small></span><span class="go">↗</span></a>)}
+  </section>
+
+  <div class="h-sec" id="comptes"><h2>Les comptes à suivre</h2></div>
+  <section class="comptes">
+    {COMPTES.map(([g, l]) => <div class="cpt-g"><h3>{g}</h3><ul>{l.map((c) => <li><a href={`https://x.com/${c}`} rel="noopener" target="_blank">@{c}</a></li>)}</ul></div>)}
+  </section>
+
+  <div class="h-sec" id="faq"><h2>Questions fréquentes</h2></div>
+  <section class="faq">{FAQ.map(([q, r], i) => <details open={i === 0}><summary>{q}</summary><p>{r}</p></details>)}</section>
+</main>
+</Base>

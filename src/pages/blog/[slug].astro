@@ -78,7 +78,7 @@ const figMini = figurines(1, 2)[0];
       </div>
       <aside class="post-side">
         {sommaire.length >= 2 && <nav class="retenir sommaire" aria-label="Sommaire"><h4>Au sommaire</h4><ul>{sommaire.map((t) => <li><a href={`#${t.id}`}>{t.texte}</a></li>)}</ul></nav>}
-        <div class="retenir"><h4>{r.nom}</h4><ul><li><a href={cheminCategorie(r.slug)}>Tous les articles de la rubrique</a></li><li><a href="/blog/">Toute l'actualité VeVe</a></li><li><a href="https://www.veveprice.com/">Les prix sur VeVe Price</a></li></ul></div>
+        <div class="retenir"><h4>{r.nom}</h4><ul><li><a href={cheminCategorie(r.slug)}>Tous les articles de la rubrique</a></li><li><a href="/blog/">Toute l'actualité VeVe</a></li><li><a href="/veve-tracker/">Le calendrier des drops</a></li></ul></div>
         <a class={`mini-club${figMini ? '' : ' sans-fig'}`} href="https://discord.gg/vevefrance"><Figurine f={figMini} /><span><b>Les alertes drops</b><small>Sur le Discord du Club</small></span></a>
       </aside>
     </div>

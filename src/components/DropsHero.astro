@@ -15,7 +15,9 @@ const cols = [0, 1, 2, 3, 4].map((c) => { const l = [0, 1, 2, 3].map((k) => mur[
 const vitrine = uniq([...drops.filter((d) => d.type === 'collectible').map((d) => d.image), ...classements.collectibles.map((x) => x.image)]).slice(0, 6);
 const galerie = uniq([...classements.collectibles.map((x) => x.image), ...classements.comics.map((x) => x.image)]).slice(0, 9);
 const tops = classements.comics.length ? classements.comics : classements.collectibles;
-const MARKET = 'https://veveprice.com/market/';
+// Pas de lien vers un site de prix (demande de Preda, 29/11) : les classements
+// renvoient vers la page Classements du site.
+const MARKET = '/classements/';
 const img = (src, extra = {}) => ({ src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', ...extra });
 ---
 <section class="drops first stage-slides" id="drops" data-theme="drop" aria-roledescription="carrousel" aria-label="À la une">
@@ -64,7 +66,7 @@ const img = (src, extra = {}) => ({ src, alt: '', loading: 'lazy', decoding: 'as
         <span class="kick">Les classements VeVe France</span>
         <p class="drop-title">Qui mène<br>la <em>danse</em> ?</p>
         <p>Les plus fortes hausses du floor sur 7 jours, parmi les pièces qui se vendent vraiment (au moins 5 ventes). Mis à jour chaque jour.</p>
-        <div class="cta"><a class="btn-c" href="#tops" tabindex="-1">Voir les classements →</a><a class="btn-g" href={MARKET} tabindex="-1">Les prix sur VeVe Price</a></div>
+        <div class="cta"><a class="btn-c" href="#tops" tabindex="-1">Voir les classements →</a><a class="btn-g" href={MARKET} tabindex="-1">Tous les classements</a></div>
         <div class="checks"><span>Comics</span><span>Collectibles</span><span>Ventes réelles</span></div>
       </div>
       <div class="week">{tops.map((t) => <a class="day rk" href={MARKET} tabindex="-1"><span class="rkn">{t.rang}</span><img {...img(t.image)} /><div><span class="d">Floor {dollars(t.floor)}</span><h3>{t.nom}</h3><span class={`st ${sens(t.variation)}`}>{variation(t.variation)} · 7 j</span></div></a>)}</div>

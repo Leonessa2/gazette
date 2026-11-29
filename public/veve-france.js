@@ -144,4 +144,20 @@
   });
   // Drops passés retirés au chargement (la page est construite à l'avance)
   document.querySelectorAll('[data-fin]').forEach(e=>{const t=Date.parse(e.dataset.fin);if(t&&t<Date.now())e.hidden=true});
+
+  // Museum : mur courbe de la galerie (les œuvres pivotent selon leur place)
+  document.querySelectorAll('[data-galerie]').forEach(mur=>{
+    const items=[...mur.querySelectorAll('.gal-oeuvre')]; if(!items.length) return;
+    const calme=matchMedia('(prefers-reduced-motion: reduce)').matches; let att=0;
+    const peindre=()=>{att=0;if(calme)return;const r=mur.getBoundingClientRect(),c=r.left+r.width/2,R=r.width/2||1;
+      items.forEach(it=>{const b=it.getBoundingClientRect(),d=Math.max(-1.4,Math.min(1.4,(b.left+b.width/2-c)/R));
+        it.style.transform='rotateY('+(-d*32).toFixed(1)+'deg) translateZ('+(-Math.abs(d)*90).toFixed(0)+'px)';});};
+    const plan=()=>{if(!att)att=requestAnimationFrame(peindre)};
+    mur.addEventListener('scroll',plan,{passive:true});addEventListener('resize',plan);peindre();
+    const sec=mur.closest('.galerie');
+    sec&&sec.querySelectorAll('[data-gal]').forEach(b=>b.addEventListener('click',()=>mur.scrollBy({left:+b.dataset.gal*mur.clientWidth*.6,behavior:calme?'auto':'smooth'})));
+    let x0=null,s0=0;mur.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;x0=e.clientX;s0=mur.scrollLeft;mur.classList.add('glisse')});
+    addEventListener('pointerup',()=>{x0=null;mur.classList.remove('glisse')});
+    mur.addEventListener('pointermove',e=>{if(x0!==null)mur.scrollLeft=s0-(e.clientX-x0)});
+  });
 })();

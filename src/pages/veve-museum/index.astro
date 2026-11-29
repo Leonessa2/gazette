@@ -15,6 +15,11 @@ const exposees = toutes.slice(0, 48);
 // Pièce de la semaine : la plus rare (plus petit tirage), collectible d'abord
 const piece = [...toutes].filter((p) => p.tirage).sort((a, b) => (a.type === b.type ? a.tirage - b.tirage : a.type === 'collectible' ? -1 : 1))[0];
 const figs = figurines(3, 9);
+// La galerie (mur courbe façon musée, demande de Preda) : collectibles d'abord
+const galerie = (() => { // une série après l'autre, collectibles d'abord, puis comics
+  const g = new Map(); for (const p of exposees.filter((x) => x.type === 'collectible')) { const k = p.marque || p.nom; if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
+  const l = [], v = [...g.values()]; for (let i = 0; v.some((x) => x[i]); i++) for (const x of v) if (x[i]) l.push(x[i]);
+  return [...l, ...exposees.filter((x) => x.type === 'comic')].slice(0, 18); })();
 const licences = new Set(exposees.map((p) => p.licence).filter(Boolean)).size;
 const debut = exposees.length ? exposees.reduce((a, b) => (b.date < a ? b.date : a), exposees[0].date) : '';
 const { m, url, etapes, ld, og, robots } = pageV14('/veve-museum/');
@@ -45,6 +50,23 @@ const date = (p) => jourFr(p.date, p.heure, { day: 'numeric', month: 'long', yea
     </div>
   </section>}
 
+  {galerie.length >= 4 && <>
+    <div class="h-sec" id="galerie"><h2>La galerie</h2><span class="lnk gal-aide">Faites défiler le mur →</span></div>
+    <section class="galerie" aria-label="La galerie du Museum">
+      <button type="button" class="gal-nav prec" aria-label="Œuvres précédentes" data-gal="-1">‹</button>
+      <div class="gal-mur" data-galerie tabindex="0">
+        <div class="gal-piste">
+          {galerie.map((p, i) => <figure class="gal-oeuvre">
+            <span class="gal-spot" aria-hidden="true"></span>
+            <span class="gal-cadre"><img src={p.image} alt={p.nom} width="660" height="870" loading={i < 4 ? undefined : 'lazy'} decoding="async" referrerpolicy="no-referrer" /></span>
+            <figcaption class="gal-cartel"><b>{p.nom}</b><small>{cartel(p)}</small></figcaption>
+          </figure>)}
+        </div>
+      </div>
+      <button type="button" class="gal-nav suiv" aria-label="Œuvres suivantes" data-gal="1">›</button>
+    </section>
+  </>}
+
   {exposees.length > 0 && <>
     <div class="h-sec" id="collection"><h2>La collection</h2></div>
     <div class="toolbar"><div class="chips-row" role="group" aria-label="Salle" data-filtre="mGrid">
@@ -62,7 +84,7 @@ const date = (p) => jourFr(p.date, p.heure, { day: 'numeric', month: 'long', yea
   <div class="h-sec" id="visiter"><h2>Continuer la visite</h2></div>
   <section class="perks">
     <a class="perk glow c-dr" href="/veve-market/"><h3>La boutique</h3><p>Les prochaines sorties, avec l'heure à Paris et le prix boutique.</p></a>
-    <a class="perk glow c-mk" href="https://veveprice.com/market/"><h3>Les prix ↗</h3><p>Le floor et l'historique de chaque pièce sur VeVe Price.</p></a>
+    <a class="perk glow c-mk" href="/classements/"><h3>Les classements</h3><p>Les pièces dont le floor monte le plus sur 7 jours.</p></a>
     <a class="perk glow c-sw" href="/veve-wiki/"><h3>Vevepedia</h3><p>Rareté, tirage, floor : le lexique pour lire un cartel.</p></a>
     <a class="perk glow c-gd" href="/veve-club/"><h3>Le Club</h3><p>Montre tes showrooms à la communauté sur Discord.</p></a>
   </section>

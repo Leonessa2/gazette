@@ -4,6 +4,7 @@
 // images comprises, lastmod réels ; plus /news-sitemap.xml (D bis 1).
 import { contenu, SITE } from './donnees.mjs';
 import { rubriquesDe } from './rubriques.mjs';
+import { REMPLACEES } from './pages-v14.mjs';
 
 export const PAR_PLAN = 1000;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -34,7 +35,9 @@ export function planPages() {
   const { pages, articles } = contenu();
   const l = pages.filter(indexable).filter((p) => !/\[à compléter/.test(p.contenu_html || ''));
   const accueilMod = maxi(articles.map((a) => a.date_modification));
-  return `${tete}\n${l.map((p) => url(SITE + p.adresse, p.date_modification, images(p))).join('\n')}\n${url(`${SITE}/blog/`, accueilMod)}\n</urlset>`;
+  // Page remplacée (ex. /veve-mediatech/) : sa nouvelle adresse dans le plan
+  const loc = (p) => SITE + (REMPLACEES[p.adresse] || p.adresse);
+  return `${tete}\n${l.map((p) => url(loc(p), p.date_modification, images(p))).join('\n')}\n${url(`${SITE}/blog/`, accueilMod)}\n</urlset>`;
 }
 export function planCategories() {
   const l = rubriquesDe('categorie').filter((x) => x.items.length && indexable(x));

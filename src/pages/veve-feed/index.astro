@@ -1,0 +1,57 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/pages/veve-feed/index.astro (29/11/2026)
+// Veve Feed (maquette V14, feed.html) : les posts de VeVe France repris de
+// l'ancienne page (src/lib/feed.mjs), en fil. Pas de chiffres d'abonnés
+// d'exemple ; les images Facebook (qui expirent) ne sont pas reprises.
+import Base from '../../layouts/Base.astro';
+import Ariane from '../../components/Ariane.astro';
+import Figurine from '../../components/Figurine.astro';
+import { postsFeed } from '../../lib/feed.mjs';
+import { figurines, jourFr } from '../../lib/accueil.mjs';
+import { pageV14 } from '../../lib/pages-v14.mjs';
+import { bannieres } from '../../lib/bannieres.mjs';
+const couverture = bannieres()[0];
+const posts = postsFeed();
+const fig = figurines(1, 6)[0];
+const RESEAUX = [['X', 'https://twitter.com/VeVe_France'], ['Instagram', 'https://instagram.com/VeVeFrance.FR'], ['TikTok', 'https://tiktok.com/@vevefrance'], ['YouTube', 'https://www.youtube.com/VeVeFrance'], ['Facebook', 'https://www.facebook.com/VeVeFrance.FR']];
+const { m, url, etapes, ld, og, robots } = pageV14('/veve-feed/', { modifie: posts[0] ? `${posts[0].date}T12:00:00+00:00` : '' });
+const theme = (t) => (/sondage|\?\s*$/i.test(t) ? 'Débat' : /drop|sortie/i.test(t) ? 'Drops' : 'Actu');
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class={`xprofile${couverture ? '' : ' sans-couv'}`}>
+    {couverture && <div class="xcover"><img src={couverture.img} alt="" decoding="async" referrerpolicy="no-referrer" /></div>}
+    <div class="xid">
+      <span class="xav big"><Figurine f={fig} lazy={false} /></span>
+      <div><span class="kick">Veve Feed</span><h1>Les posts de VeVe France</h1><span class="handle">@VeVe_France</span></div>
+      <a class="btn-c xfollow" href="https://twitter.com/VeVe_France" rel="noopener">Suivre sur X ↗</a>
+    </div>
+    <p class="xbio">Sondages, idées de la communauté, annonces et débats : ce dont on parle chez les collectionneurs VeVe, posté par VeVe France.</p>
+    <div class="xstats">{RESEAUX.map(([n, u]) => <a href={u} rel="noopener">{n} ↗</a>)}</div>
+  </section>
+
+  <section class="main feed-main">
+    <div class="xfeed" id="xfeed">
+      {posts.map((p) => <article class="xpost">
+        <span class="xav">VF</span>
+        <div class="xbody">
+          <div class="xhead"><b>VeVe France</b><span>@VeVe_France · <time datetime={p.date}>{jourFr(p.date, '', { day: 'numeric', month: 'long', year: 'numeric' })}</time></span></div>
+          <p>{p.texte}</p>
+          <div class="xact"><span class="tag c-sw">{theme(p.texte)}</span>{p.lien && <a href={p.lien} rel="noopener nofollow">Voir la vidéo ↗</a>}</div>
+        </div>
+      </article>)}
+      {posts.length === 0 && <p class="empty">Les posts arrivent bientôt. En attendant, suivez <a href="https://twitter.com/VeVe_France">@VeVe_France</a>.</p>}
+    </div>
+    <aside class="side">
+      <div class="club-card glow">
+        <h4>La discussion continue sur le Discord</h4>
+        <ul class="perks-mini"><li>Alertes drops</li><li>Entraide</li><li>Actus en français</li></ul>
+        <a class="btn-club" href="https://discord.gg/vevefrance">Rejoindre le Discord</a>
+        <a class="club-more" href="/veve-club/">Découvrir le Club →</a>
+      </div>
+      <div class="retenir"><h4>À lire aussi</h4><ul><li><a href="/blog/">Toute l'actualité VeVe</a></li><li><a href="/veve-tracker/">Le calendrier des drops</a></li><li><a href="/classements/">Les classements</a></li></ul></div>
+    </aside>
+  </section>
+</main>
+</Base>

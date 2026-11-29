@@ -1,0 +1,65 @@
+---
+// Dépôt : Leonessa2/gazette — fichier : src/components/PageClassements.astro (29/11/2026)
+// Page Classements (maquette V14, classements.html), servie à /classements/
+// et à /veve-mediatech/ (ancienne Médiathèque, canonique vers /classements/).
+// Données : release classements du Scrapeur (CONTRAT.md v5) : plus fortes
+// hausses du floor sur 7 jours, au moins 5 ventes réelles. Aucun lien sortant.
+import Base from '../layouts/Base.astro';
+import Ariane from './Ariane.astro';
+import Figurine from './Figurine.astro';
+import { classements, figurines, dollars, variation, sens, entier, jourFr } from '../lib/accueil.mjs';
+import { pageV14 } from '../lib/pages-v14.mjs';
+const { adresse = '/classements/' } = Astro.props;
+const t = classements();
+const cats = [['comics', 'Top comics', t.comics], ['collectibles', 'Top collectibles', t.collectibles]].filter((c) => c[2].length);
+const date = /^\d{4}-\d{2}-\d{2}$/.test(t.jour) ? jourFr(t.jour, '', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const figs = figurines(2, 15);
+const FAQ = [
+  ['Comment sont faits ces classements ?', "On compare le floor du jour (le prix le plus bas demandé sur le marché VeVe) à celui d'il y a 7 jours. Seules les pièces avec au moins 5 vraies ventes sur la semaine sont retenues, pour écarter les mouvements trompeurs."],
+  ['Quand sont-ils mis à jour ?', 'Chaque jour, avec la reconstruction du site.'],
+  ['Est-ce un conseil d\'achat ?', 'Non. Les classements montrent ce qui bouge sur le marché ; ils ne disent jamais quoi acheter.'],
+];
+const { m, url, etapes, ld, og, robots } = pageV14('/classements/', { faq: FAQ, modifie: t.jour ? `${t.jour}T10:00:00+00:00` : '' });
+const sous = (x) => [x.marque, x.rarete].filter(Boolean).join(' · ');
+---
+<Base titre={m.titre} description={m.description} canonique={url} robots={robots} page="page" ld={ld} og={og}>
+<main class="in">
+  <Ariane etapes={etapes} />
+  <section class="p-hero rank-hero">
+    <div class="p-copy">
+      <span class="kick">Les classements VeVe France</span>
+      <h1 class="p-title">Classe<wbr>ments</h1>
+      <p>Les comics et collectibles VeVe dont le floor a le plus progressé sur 7 jours, avec au moins 5 ventes réelles{date && `, au ${date}`}.</p>
+      <p class="warn">Rien ici n'est un conseil financier.</p>
+    </div>
+    {figs.length >= 2 && <div class="db-vis" aria-hidden="true"><div class="db-ring"></div><Figurine f={figs[0]} classe="v1" lazy={false} /><Figurine f={figs[1]} classe="v3" lazy={false} /></div>}
+  </section>
+
+  {cats.length === 0 && <p class="sec-intro">Les classements se mettent à jour chaque jour : revenez bientôt.</p>}
+  {cats.length > 1 && <div class="rank-bar"><div class="tabs" role="group" aria-label="Catégorie" data-filtre="classements">
+    {cats.map(([id, n], i) => <button type="button" data-v={id} aria-pressed={i === 0 ? 'true' : 'false'}>{n}</button>)}
+  </div></div>}
+  <div id="classements">
+    {cats.map(([id, n, l], i) => <div data-cat={id} hidden={i > 0}>
+      <h2 class="cal-sem">{n} <small>7 jours</small></h2>
+      <section class="podium">
+        {l.slice(0, 3).map((x, k) => <div class={`pd p${k + 1}`}><span class="pdn">{k + 1}</span><span class="pdi"><img src={x.image} alt={x.nom} loading={k === 0 ? undefined : 'lazy'} decoding="async" referrerpolicy="no-referrer" /></span><span class="pdt"><small>{sous(x)}</small><b>{x.nom}</b><span class="pdm"><strong>{dollars(x.floor)}</strong><span class={`vr ${sens(x.variation)}`}>{variation(x.variation)}</span></span></span></div>)}
+      </section>
+      {l.length > 3 && <section class="rank-table">
+        <div class="rt-head"><span>#</span><span>Nom</span><span class="hide-s">Ventes 7 j</span><span>Floor</span><span>Évol.</span></div>
+        <ol>{l.slice(3).map((x, k) => <li><div class="rrow"><span class="rn">{k + 4}</span><span class="rnm"><span class="ri"><img src={x.image} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span><span class="rt"><b>{x.nom}</b><small>{sous(x)}</small></span></span><span class="hide-s">{x.ventes ? entier(x.ventes) : '—'}</span><span class="rf">{dollars(x.floor)}</span><span class={`vr ${sens(x.variation)}`}>{variation(x.variation)}</span></div></li>)}</ol>
+      </section>}
+    </div>)}
+  </div>
+
+  <div class="h-sec" id="methode"><h2>Comment on classe</h2></div>
+  <section class="rules">
+    <div><b>Floor</b><span>Le prix le plus bas demandé sur le marché VeVe, relevé chaque jour.</span></div>
+    <div><b>Au moins 5 ventes</b><span>Une pièce entre dans le classement seulement si elle s'est vraiment vendue au moins 5 fois sur 7 jours.</span></div>
+    <div><b>Progression</b><span>L'évolution du floor entre aujourd'hui et il y a 7 jours.</span></div>
+  </section>
+  <div class="h-sec" id="faq"><h2>Questions fréquentes</h2></div>
+  <section class="faq">{FAQ.map(([q, r], i) => <details open={i === 0}><summary>{q}</summary><p>{r}</p></details>)}</section>
+  <p class="sec-intro">Voir aussi <a href="/veve-tracker/">le calendrier des drops</a> et <a href="/veve-museum/">le Museum</a>.</p>
+</main>
+</Base>

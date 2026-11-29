@@ -25,7 +25,7 @@ const LEXIQUE = [
   ['Burn', "Retirer définitivement de la circulation une pièce ou des OMI. Les pièces brûlées n'existent plus."],
   ['OMI', "Le token de l'écosystème VeVe, créé par ECOMI. Son cours est suivi sur notre page OMI."],
 ];
-const lienLexique = { Drop: '/veve-market/', Floor: 'https://veveprice.com/market/', OMI: '/omi/' };
+const lienLexique = { Drop: '/veve-tracker/', Floor: '/classements/', OMI: '/omi/' };
 const figs = figurines(3, 7);
 const guides = articlesDe(['intemporelsveve', 'intemporelsomi', 'intemporels-stickerverse'], 6);
 const url = `${SITE}/veve-wiki/`;
@@ -56,12 +56,6 @@ const { m, etapes, ld, og, robots } = pageV14('/veve-wiki/', { extra: [termes] }
     <div class="list">{guides.map((a) => <CarteArticle a={a} />)}</div>
   </>}
 
-  <div class="h-sec" id="fiches"><h2>Les fiches des collectibles et des comics</h2></div>
-  <section class="perks">
-    <a class="perk glow c-sw" href="https://vevewiki.com/"><h3>VeVe Wiki ↗</h3><p>Chaque collectible et chaque comic a sa fiche : licence, raretés, tirages, dates de sortie.</p></a>
-    <a class="perk glow c-mk" href="https://veveprice.com/market/"><h3>VeVe Price ↗</h3><p>Le floor, les ventes et l'historique des prix de chaque pièce, mis à jour chaque jour.</p></a>
-    <a class="perk glow c-dr" href="/veve-museum/"><h3>Le Museum</h3><p>Les dernières pièces VeVe exposées en vitrine, avec leur cartel.</p></a>
-    <a class="perk glow c-gd" href="/veve-club/"><h3>Le Club</h3><p>Un mot inconnu ? Pose la question sur le Discord de VeVe France.</p></a>
-  </section>
+  <p class="wiki-plus">Envie d'aller plus loin ? Chaque collectible et chaque comic a sa fiche détaillée (licence, raretés, tirages, dates de sortie) sur <a href="https://vevewiki.com/">VeVe Wiki</a>.</p>
 </main>
 </Base>
