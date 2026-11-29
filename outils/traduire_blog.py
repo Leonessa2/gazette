@@ -47,7 +47,14 @@ RUBRIQUE = {'comics': 'comics', 'collectibles': 'collectible', 'artworks': 'artw
 # Mots du métier : gardés tels quels (sinon « drop » devient « chute »)
 GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Proof', 'drops', 'drop', 'floor',
           'showroom', 'showrooms', 'collectibles', 'collectible', 'comics', 'comic', 'OMI', 'VeVe', 'ECOMI',
-          'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box']
+          'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box',
+          # Titres d'œuvres et franchises : jamais traduits (« New Avengers » ≠ « Nouveaux Vengeurs »)
+          'Avengers: Doomsday', 'New Avengers', 'Avengers', 'X-Men', 'Spider-Man', 'Captain America', 'Iron Man',
+          'Fantastic Four', 'Guardians of the Galaxy', 'Star Wars', 'Star Trek', 'Moon Knight', 'Black Panther',
+          'Wolverine', 'Deadpool', 'Ghost Rider', 'Doctor Strange', 'Teenage Mutant Ninja Turtles', 'Power Rangers',
+          'Ghostbusters', 'Jurassic Park', 'Back to the Future', 'Lord of the Rings', 'Godzilla', 'Batman', 'Superman',
+          'Wonder Woman', 'Justice League', 'Looney Tunes', 'Hello Kitty', 'Mickey Mouse', 'Disney', 'Pixar', 'Marvel',
+          'Marvel Studios', 'Marvel Comics', 'DC Comics', 'Image Comics', 'Dynamite Entertainment', 'Ablaze']
 REMPLACER = {'figures': 'figurines', 'figure': 'figurine', 'gems': 'gemmes'}
 # Expressions fixes : anglais → français imposé (la traduction automatique les rate)
 FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de comic',
@@ -55,7 +62,7 @@ FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de 
          'drop day': 'jour du drop', 'trailer': 'bande-annonce', 'craft': 'fabriquer', 'crafting': 'fabrication'}
 MOIS_JOURS = re.compile(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|On|In|At|The)\b')
 # Suite de mots à majuscule (avec « of », « the », « & »… au milieu), ou mot + numéro
-NOMS = re.compile(r"\b[A-Z][\w'’\-]*(?:(?:\s+(?:of|the|and|&|vs\.?|x))*\s+(?:[A-Z][\w'’\-]*|#\d+|\d+))+(?:\s+#\d+)?|\b[A-Z][\w'’\-]*\s+#\d+")
+NOMS = re.compile(r"\b[A-Z][\w'’\-]*(?:(?:\s+(?:of|the|vs\.?|x))*(?::\s+|\s+)(?:[A-Z][\w'’\-]*|#\d+|\d+))+(?:\s+#\d+)?|\b[A-Z][\w'’\-]*\s+#\d+")
 
 
 def note(msg):
@@ -192,10 +199,21 @@ class Traducteur:
             out = re.sub(k, v, out, flags=re.I)
         for k, v in fixes.items():
             out = re.sub(k, v, out, flags=re.I)
-        out = out.strip()
+        out = dates_fr(out.strip())
         if titre and out:
             out = out[0].upper() + out[1:]
         return out
+
+
+MOIS_FR = 'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre'
+
+
+def dates_fr(t):
+    """Ordre français des dates : « novembre 18, 2026 » → « 18 novembre 2026 »."""
+    t = re.sub(rf'\b({MOIS_FR})\s+(\d{{1,2}})(?:er)?,?\s+(\d{{4}})\b', r'\2 \1 \3', t, flags=re.I)
+    t = re.sub(rf'\b({MOIS_FR})\s+(\d{{1,2}})\b(?!\s*\d)', r'\2 \1', t, flags=re.I)
+    t = re.sub(r'\b0?1 (' + MOIS_FR + r')\b', r'1er \1', t, flags=re.I)
+    return re.sub(r'(\d{1,2} (?:' + MOIS_FR + r')),\s+(\d{4})', r'\1 \2', t, flags=re.I)
 
 
 def intertitre(p):
