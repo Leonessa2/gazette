@@ -3,7 +3,10 @@
 # Construire vevefrance.fr en fichiers statiques et, si demandé, l'envoyer sur
 # l'ESSAI (essai.vevefrance.fr) ou, le jour de la bascule seulement, sur le
 # VRAI SITE (vevefrance.fr). Le vrai site n'est touché que si on coche
-# « vrai_site » à la main (go de Preda, plan de bascule de Serveur).
+# « vrai_site » à la main (go de Preda), ou par la reconstruction de nuit
+# (3 h 17, accord de Preda du 29/11 ; variable RECONSTRUCTION_AUTO = oui),
+# qui reprend le code de main et les données du jour, avec les mêmes contrôles
+# bloquants. Échec = rien d'envoyé, le site garde sa version, alerte Olympe.
 #
 # - Le texte des articles est lu dans le Sheet PRIVÉ au moment de construire
 #   (moteur/editorial/lire_sheet.py, lecture seule) et n'est jamais déposé
@@ -38,7 +41,9 @@
 #   secret   VPS_CLE_SSH : clé privée « envoi-vevefrance » (VRAI SITE,
 #            bridée par Serveur au dossier du vrai site) ; servie seulement
 #            quand vrai_site = oui ;
-#   variable ENVOI_VPS = oui : allume l'envoi (toute autre valeur l'éteint).
+#   variable ENVOI_VPS = oui : allume l'envoi (toute autre valeur l'éteint) ;
+#   variable RECONSTRUCTION_AUTO = oui : allume la reconstruction de nuit ;
+#   secret   ALERTE_DISCORD : webhook du salon Olympe (alerte en cas d'échec).
 
 name: Construire vevefrance
 
@@ -62,6 +67,11 @@ on:
         description: "Vrai site : adresse(s) de vérification (laisser par défaut sauf plan de bascule)"
         type: string
         default: "https://vevefrance.fr"
+  # Reconstruction automatique du VRAI SITE chaque nuit (accord de Preda du
+  # 29/11) : 3 h 17 à Paris (02:17 UTC), après la publication du Scrapeur de
+  # la veille. Allumée seulement si la variable RECONSTRUCTION_AUTO = oui.
+  schedule:
+    - cron: "17 2 * * *"
 
 permissions:
   contents: read
@@ -73,19 +83,28 @@ concurrency:
 
 jobs:
   construire:
+    # La nuit : seulement si RECONSTRUCTION_AUTO = oui (variable du dépôt).
+    if: github.event_name != 'schedule' || vars.RECONSTRUCTION_AUTO == 'oui'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       SITE: vevefrance
+      # Choix de l'exécution : cases cochées à la main ; la nuit, toujours
+      # contenu = sheet, vrai site, sans essai, vérifié sur vevefrance.fr.
+      NUIT: ${{ github.event_name == 'schedule' }}
+      CONTENU: ${{ github.event_name == 'schedule' && 'sheet' || inputs.contenu }}
+      ESSAI_ENVOI: ${{ github.event_name != 'schedule' && inputs.envoyer_essai }}
+      VRAI: ${{ github.event_name == 'schedule' || inputs.vrai_site }}
+      VERIFIER_A: ${{ github.event_name == 'schedule' && 'https://vevefrance.fr' || inputs.verifier_a }}
       # essai : tout en noindex (valeur de production gardée à côté) ;
       # vrai-site : les balises robots de Rank Math, telles quelles.
-      CIBLE: ${{ inputs.vrai_site && 'vrai-site' || 'essai' }}
+      CIBLE: ${{ (github.event_name == 'schedule' || inputs.vrai_site) && 'vrai-site' || 'essai' }}
     steps:
       - name: Vérifier les choix (vrai site)
-        if: inputs.vrai_site
+        if: env.VRAI == 'true'
         run: |
-          [ "${{ inputs.contenu }}" = "sheet" ] || { echo "::error title=Vrai site refusé::seulement avec contenu = sheet. Rien n'est construit ni envoyé."; exit 1; }
-          [ "${{ inputs.envoyer_essai }}" = "false" ] || { echo "::error title=Vrai site refusé::décocher « Envoyer sur essai » (la version de production ne va pas sur l'essai). Rien n'est construit ni envoyé."; exit 1; }
+          [ "$CONTENU" = "sheet" ] || { echo "::error title=Vrai site refusé::seulement avec contenu = sheet. Rien n'est construit ni envoyé."; exit 1; }
+          [ "$ESSAI_ENVOI" = "false" ] || { echo "::error title=Vrai site refusé::décocher « Envoyer sur essai » (la version de production ne va pas sur l'essai). Rien n'est construit ni envoyé."; exit 1; }
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error title=Vrai site refusé::seulement depuis main (reçu : $GITHUB_REF)."; exit 1; }
           echo "Construction de PRODUCTION pour vevefrance.fr (CIBLE=$CIBLE)."
 
@@ -96,17 +115,17 @@ jobs:
 
       # ---------------------------------------------------- contenu = attente
       - name: Construire la page d'attente (aucun article)
-        if: inputs.contenu == 'attente'
+        if: env.CONTENU == 'attente'
         run: outils/page_attente.sh
 
       # ------------------------------------------------------ contenu = sheet
       - uses: actions/setup-python@v5
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         with:
           python-version: "3.12"
 
       - name: Lire le Sheet privé (lecture seule)
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ vars.SHEET_ID }}
@@ -121,7 +140,7 @@ jobs:
       # bannières, drops, cours de l'OMI, classements. Simple décor : fichier
       # absent ou vide = bloc masqué, la construction continue.
       - name: Prendre les données VeVe du Scrapeur (facultatif)
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         run: |
           mkdir -p .donnees
           # CONTRAT.md v5 (sections 6 à 8) : drops, cours de l'OMI, classements.
@@ -174,23 +193,23 @@ jobs:
           fi
 
       - uses: actions/setup-node@v4
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         with:
           node-version: 22
           cache: npm
 
       - name: Installer
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         run: npm ci --no-audit --no-fund
 
       - name: Construire (essai = tout en noindex ; vrai site = robots de Rank Math)
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         run: npm run build
 
       # Vrai site : ce contrôle refuse aussi tout réglage d'essai resté dans
       # une page (noindex, robots-prod) et tout brouillon « [à compléter ».
       - name: Contrôler le site construit (balises, H1, noindex)
-        if: inputs.contenu == 'sheet'
+        if: env.CONTENU == 'sheet'
         run: npm run test:seo
 
       - name: Contrôler le résultat
@@ -202,7 +221,7 @@ jobs:
 
       # ------------------------------------------------------ envoi (essai)
       - name: Envoyer sur l'ESSAI (essai.vevefrance.fr)
-        if: inputs.envoyer_essai && vars.ENVOI_VPS == 'oui'
+        if: env.ESSAI_ENVOI == 'true' && vars.ENVOI_VPS == 'oui'
         uses: ./moteur/envoi
         with:
           site-construit: dist
@@ -215,7 +234,7 @@ jobs:
 
       # -------------------------------------------------- envoi (VRAI SITE)
       - name: Envoyer sur le VRAI SITE (vevefrance.fr)
-        if: inputs.vrai_site && !inputs.envoyer_essai && inputs.contenu == 'sheet' && vars.ENVOI_VPS == 'oui'
+        if: env.VRAI == 'true' && env.ESSAI_ENVOI != 'true' && env.CONTENU == 'sheet' && vars.ENVOI_VPS == 'oui'
         uses: ./moteur/envoi
         with:
           site-construit: dist
@@ -223,10 +242,26 @@ jobs:
           port: ${{ vars.VPS_PORT || '22' }}
           utilisateur: ${{ vars.VPS_UTILISATEUR }}
           empreinte: ${{ vars.VPS_EMPREINTE }}
-          adresse: ${{ inputs.verifier_a }}
+          adresse: ${{ env.VERIFIER_A }}
           cle: ${{ secrets.VPS_CLE_SSH }}
 
       - name: Envoi éteint
-        if: (inputs.envoyer_essai || inputs.vrai_site) && vars.ENVOI_VPS != 'oui'
+        if: (env.ESSAI_ENVOI == 'true' || env.VRAI == 'true') && vars.ENVOI_VPS != 'oui'
         run: |
           echo "::warning title=Envoi éteint::la variable ENVOI_VPS du dépôt ne vaut pas « oui » ; rien n'a été envoyé."
+
+      # ------------------------------------------------ alerte (Olympe, Discord)
+      # Un échec ne casse rien : rien n'est envoyé, vevefrance.fr garde la
+      # version précédente (l'envoi bascule d'un coup et garde 5 versions).
+      # Message dans le salon Olympe si le secret ALERTE_DISCORD existe.
+      - name: Prévenir Olympe en cas d'échec
+        if: failure() && (env.NUIT == 'true' || env.VRAI == 'true')
+        env:
+          ALERTE: ${{ secrets.ALERTE_DISCORD }}
+          LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$ALERTE" ] || { echo "::warning::secret ALERTE_DISCORD absent : pas d'alerte envoyée."; exit 0; }
+          QUAND=$([ "$NUIT" = "true" ] && echo "de la nuit" || echo "à la main")
+          MSG="⚠️ VeVe France : la reconstruction $QUAND de vevefrance.fr a échoué. Le site garde la version précédente (rien n'est cassé). Détail : $LIEN"
+          python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1], "allowed_mentions": {"parse": []}}))' "$MSG" \
+            | curl -fsS -m 20 -H "Content-Type: application/json" -d @- "$ALERTE" >/dev/null && echo "Alerte envoyée."
