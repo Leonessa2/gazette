@@ -112,3 +112,7 @@ figure.vitrine{margin:0;cursor:default}
 .nl-piege{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
 .nl-consent{font-size:12px;color:var(--muted);margin:8px 0 0}
 .nl-consent a{color:inherit;text-decoration:underline}
+/* Grands écrans (demande de Preda, 29/11) : la maquette plafonne la largeur à
+   1 320 px ; au-delà de 1 600 px d'écran, le site s'élargit jusqu'à 1 560 px.
+   La colonne de texte des articles garde sa largeur de lecture. */
+@media (min-width:1600px){.in{max-width:1560px}}
