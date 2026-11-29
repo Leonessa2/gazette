@@ -21,13 +21,28 @@ function lire(nom) {
   return Array.isArray(j) ? j : j.records || [];
 }
 
+// Articles du blog VeVe traduits automatiquement (lot 6, outils/traduire_blog.py) :
+// facultatif ; absent ou illisible = aucun, la construction continue. Une
+// adresse déjà prise par le site n'est jamais remplacée.
+function traductions() {
+  const f = join(DOSSIER, 'traductions.json');
+  try {
+    if (!existsSync(f)) return [];
+    const j = JSON.parse(readFileSync(f, 'utf-8'));
+    return (Array.isArray(j) ? j : j.records || []).filter((r) => r && r.type === 'article' && /^\/blog\/[a-z0-9-]+\/$/.test(r.adresse || '') && r.titre && r.contenu_html);
+  } catch { return []; }
+}
+
 const VRAI = new Set(['vrai', 'true', '1', 'oui', 'x']);
 const liste = (v) => String(v || '').split('|').map((s) => s.trim()).filter(Boolean);
 
 let cache = null;
 export function contenu() {
   if (cache) return cache;
-  const lignes = lire('articles').filter((r) => VRAI.has(String(r.publie || '').trim().toLowerCase()));
+  const site = lire('articles');
+  const prises = new Set(site.map((r) => r.adresse));
+  const lignes = [...site, ...traductions().filter((r) => !prises.has(r.adresse) && prises.add(r.adresse))]
+    .filter((r) => VRAI.has(String(r.publie || '').trim().toLowerCase()));
   const rubriques = lire('rubriques');
   const noms = {};
   for (const r of rubriques) noms[`${r.type}:${r.slug}`] = r.nom || r.slug;

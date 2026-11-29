@@ -10,3 +10,4 @@ sites/*/editorial/
 
 # Données du Scrapeur téléchargées à la construction (bannières)
 .donnees/
+__pycache__/

@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+# Dépôt : Leonessa2/gazette — fichier : outils/traduire_blog.py (29/11/2026)
+#
+# Lot 6 : les nouveaux articles du blog VeVe publiés en français, sans action
+# humaine (décisions de Preda du 29/11 : gratuit, sans compte, sans clé, sans
+# carte bancaire, sans IA payante, sans relecture).
+#
+# - Source : onglet 📝C-BLOG du Sheet du Scrapeur (CONTRAT.md, section 4),
+#   lu seulement. Clé = colonne url (jamais changée).
+# - Traduction : Argos Translate (logiciel libre, hors ligne), anglais → français,
+#   sur la machine de GitHub. Mots du métier protégés (drop, floor, Common…).
+# - Nouveaux articles seulement : parus à partir de TRADUCTION_DEPUIS
+#   (AAAA-MM-JJ) ; au plus TRADUCTION_MAX par passage.
+# - Anti-doublon : adresse d'origine déjà traduite ou citée dans un article du
+#   site ; texte anglais presque identique à un article déjà traduit (copie
+#   Medium/ECOMI) ; texte français trop proche d'un article du site.
+# - Contrôle de qualité : traduction trop courte ou restée en anglais = article
+#   écarté (rien n'est publié), jamais d'arrêt de la construction.
+# - Réserve : onglet « Traductions » du Sheet privé de VeVe France (mêmes
+#   colonnes que « Articles »), écrit seulement si TRADUCTION_ECRIRE = oui.
+#   Les onglets Articles et Rubriques ne sont jamais modifiés.
+# - Sortie pour la construction : sites/vevefrance/editorial/traductions.json
+#   (réserve + articles du passage), lu par src/lib/donnees.mjs.
+#
+# Usage : python outils/traduire_blog.py
+#   variables : GOOGLE_SERVICE_ACCOUNT_JSON, SHEET_ID (VeVe France),
+#   SHEET_SCRAPEUR_ID, TRADUCTION_DEPUIS, TRADUCTION_MAX, TRADUCTION_ECRIRE
+#   essai hors ligne : --source fichier.json --articles articles.json
+import argparse
+import datetime as dt
+import html
+import json
+import math
+import os
+import re
+import sys
+import unicodedata
+from collections import Counter
+
+SORTIE = os.path.join('sites', 'vevefrance', 'editorial', 'traductions.json')
+ONGLET_SOURCE = '📝C-BLOG'
+ONGLET_RESERVE = 'Traductions'
+MARQUE = ' - VeVe France'
+ROBOTS = 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large'
+# Rubriques de veve.me → rubriques du site
+RUBRIQUE = {'comics': 'comics', 'collectibles': 'collectible', 'artworks': 'artwork', 'ecomi': 'omi'}
+# Mots du métier : gardés tels quels (sinon « drop » devient « chute »)
+GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Proof', 'drops', 'drop', 'floor',
+          'showroom', 'showrooms', 'collectibles', 'collectible', 'comics', 'comic', 'OMI', 'VeVe', 'ECOMI',
+          'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box']
+REMPLACER = {'figures': 'figurines', 'figure': 'figurine', 'gems': 'gemmes'}
+
+
+def note(msg):
+    print(msg, flush=True)
+
+
+# ------------------------------------------------------------------ textes
+def sans_accents(s):
+    return unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode()
+
+
+def slugifier(titre, pris):
+    s = re.sub(r'[^a-z0-9]+', '-', sans_accents(titre).lower()).strip('-')
+    if len(s) > 70:
+        s = s[:70].rsplit('-', 1)[0]
+    s = s or 'article-veve'
+    x, i = s, 2
+    while f'/blog/{x}/' in pris:
+        x = f'{s}-{i}'
+        i += 1
+    return f'/blog/{x}/'
+
+
+def mots(s, n=4):
+    s = sans_accents(re.sub(r'<[^>]+>', ' ', html.unescape(s or ''))).lower()
+    return [m for m in re.findall(r'[a-z]+', s) if len(m) >= n]
+
+
+def cosinus(a, b):
+    ca, cb = Counter(a), Counter(b)
+    num = sum(ca[k] * cb[k] for k in ca.keys() & cb.keys())
+    den = math.sqrt(sum(v * v for v in ca.values())) * math.sqrt(sum(v * v for v in cb.values()))
+    return num / den if den else 0.0
+
+
+def bardeaux(s, k=5):
+    m = mots(s, 1)
+    return {' '.join(m[i:i + k]) for i in range(max(0, len(m) - k + 1))}
+
+
+def jaccard(a, b):
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def couper(s, n):
+    s = re.sub(r'\s+', ' ', s).strip()
+    if len(s) <= n:
+        return s
+    return s[:n - 1].rsplit(' ', 1)[0].rstrip(' ,;:') + '…'
+
+
+def date_source(v):
+    v = str(v or '').strip()
+    m = re.match(r'^(\d{2})/(\d{2})/(\d{4})', v)
+    if m:
+        return f'{m[3]}-{m[2]}-{m[1]}'
+    m = re.match(r'^(\d{4}-\d{2}-\d{2})', v)
+    return m[1] if m else ''
+
+
+# -------------------------------------------------------------- traduction
+class Traducteur:
+    def __init__(self):
+        import argostranslate.package as pk
+        import argostranslate.translate as tr
+        if not any(p.from_code == 'en' and p.to_code == 'fr' for p in pk.get_installed_packages()):
+            pk.update_package_index()
+            dispo = [p for p in pk.get_available_packages() if p.from_code == 'en' and p.to_code == 'fr']
+            if not dispo:
+                raise RuntimeError('modèle anglais → français introuvable')
+            pk.install_from_path(dispo[0].download())
+        self.tr = tr
+        self.jetons = {}
+        for i, m in enumerate(sorted(GARDER, key=len, reverse=True)):
+            self.jetons[m] = f'Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x'
+
+    def __call__(self, texte):
+        s = texte
+        for m, r in REMPLACER.items():
+            s = re.sub(rf'\b{m}\b', r, s)
+        for m, j in self.jetons.items():
+            s = re.sub(rf'\b{re.escape(m)}\b', j, s, flags=re.I)
+        out = self.tr.translate(s, 'en', 'fr')
+        for m, j in self.jetons.items():
+            out = re.sub(j, m, out, flags=re.I)
+        return out.strip()
+
+
+def intertitre(p):
+    """Ligne courte sans ponctuation finale = intertitre."""
+    return len(p) <= 80 and not re.search(r'[.!?:;…»"]$', p) and len(p.split()) >= 2
+
+
+def en_html(paras_fr):
+    """Texte brut traduit → HTML (intertitres en H2 pour le sommaire)."""
+    return '\n'.join(f'<h2>{html.escape(p, quote=False)}</h2>' if intertitre(p) else f'<p>{html.escape(p, quote=False)}</p>'
+                     for p in paras_fr)
+
+
+def traduire_article(src, trad):
+    paras = [p.strip() for p in re.split(r'\n+', src['content']) if p.strip()]
+    fr = [trad(p) for p in paras]
+    titre = trad(src['title']).rstrip('.')
+    # Qualité : pas trop courte, pas restée en anglais
+    l_en, l_fr = sum(map(len, paras)), sum(map(len, fr))
+    identiques = sum(1 for a, b in zip(paras, fr) if a.strip().lower() == b.strip().lower() and len(a) > 30)
+    if l_en < 300 or l_fr < 0.75 * l_en or l_fr > 2.0 * l_en:
+        return None, f'longueur suspecte ({l_en} → {l_fr} caractères)'
+    if identiques > max(1, len(paras) // 5):
+        return None, f'{identiques} paragraphes restés en anglais'
+    if not titre or titre.lower() == src['title'].strip().lower():
+        return None, 'titre non traduit'
+    return {'titre': titre, 'paras': fr}, ''
+
+
+# ----------------------------------------------------------------- Sheets
+def ouvrir(sheet_id):
+    import gspread
+    from google.oauth2.service_account import Credentials
+    info = json.loads(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
+    cred = Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/spreadsheets'])
+    return gspread.authorize(cred).open_by_key(sheet_id)
+
+
+def onglet(sh, titre):
+    for ws in sh.worksheets():
+        if ws.title.strip().lower() == titre.strip().lower():
+            return ws
+    return None
+
+
+def lignes(ws):
+    v = ws.get_all_values()
+    if not v:
+        return [], []
+    tete = [h.strip() for h in v[0]]
+    return tete, [dict(zip(tete, r + [''] * (len(tete) - len(r)))) for r in v[1:]]
+
+
+# -------------------------------------------------------------- programme
+def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant):
+    if a.source:
+        source = json.load(open(a.source, encoding='utf-8'))
+    else:
+        if not os.environ.get('SHEET_SCRAPEUR_ID'):
+            raise RuntimeError('SHEET_SCRAPEUR_ID absent (identifiant du Sheet du Scrapeur)')
+        ws = onglet(ouvrir(os.environ['SHEET_SCRAPEUR_ID']), ONGLET_SOURCE)
+        if ws is None:
+            raise RuntimeError(f'onglet {ONGLET_SOURCE} introuvable dans le Sheet du Scrapeur')
+        _, source = lignes(ws)
+    note(f'Source : {len(source)} articles VeVe ; site : {len(site)} lignes ; déjà traduits : {len(reserve)}.')
+
+    # 2. Ce qui est déjà couvert
+    norm = lambda u: re.sub(r'[?#].*$', '', str(u or '').strip()).rstrip('/').lower()
+    deja = {norm(r.get('lien_original')) for r in site + reserve if r.get('lien_original')}
+    textes_site = ' '.join(str(r.get('contenu_html', '')) for r in site).lower()
+    adresses = {r.get('adresse', '') for r in site + reserve}
+    par_url = {norm(s.get('url')): s for s in source}
+    bardeaux_trad = [bardeaux(par_url[u]['content']) for u in deja if u in par_url]
+    recents = [mots(r.get('contenu_html', '')) for r in site + reserve
+               if str(r.get('date_publication', ''))[:10] >= (maintenant - dt.timedelta(days=400)).date().isoformat()]
+
+    # 3. Candidats : nouveaux, jamais traduits, ni cités sur le site
+    cands = []
+    for s in source:
+        u, d = norm(s.get('url')), date_source(s.get('date'))
+        if not u or not d or d < depuis or str(s.get('category', '')).lower() == 'medium':
+            continue
+        if u in deja or u.split('//', 1)[-1] in textes_site:
+            continue
+        if not str(s.get('content', '')).strip() or not str(s.get('title', '')).strip():
+            continue
+        cands.append((d, s))
+    cands.sort(key=lambda x: x[0])
+    note(f'Nouveaux articles à traduire (depuis le {depuis}) : {len(cands)} ; ce passage : {min(len(cands), maxi)} au plus.')
+
+    nouveaux = []
+    if cands:
+        trad = Traducteur()
+        for d, s in cands:
+            if len(nouveaux) >= maxi:
+                break
+            b = bardeaux(s['content'])
+            if any(jaccard(b, x) > 0.6 for x in bardeaux_trad):
+                note(f'  écarté (même texte qu\'un article déjà traduit) : {s["url"]}')
+                continue
+            res, pourquoi = traduire_article(s, trad)
+            if not res:
+                note(f'  écarté ({pourquoi}) : {s["url"]}')
+                continue
+            m = mots(' '.join(res['paras']))
+            proche = max((cosinus(m, x) for x in recents), default=0)
+            if proche > 0.6:
+                note(f'  écarté (sujet déjà traité sur le site, ressemblance {proche:.2f}) : {s["url"]}')
+                continue
+            adresse = slugifier(res['titre'], adresses)
+            adresses.add(adresse)
+            corps = ' '.join(p for p in res['paras'] if not intertitre(p)) or ' '.join(res['paras'])
+            ru = RUBRIQUE.get(str(s.get('category', '')).strip().lower(), 'veve')
+            quand = maintenant.isoformat()
+            titre_seo = res['titre'] + MARQUE if len(res['titre'] + MARQUE) <= 60 else couper(res['titre'], 60)
+            img = s.get('image_url', '') if str(s.get('image_url', '')).startswith('https://') else ''
+            ligne = {k: '' for k in tete}
+            ligne.update({
+                'adresse': adresse, 'type': 'article', 'publie': 'VRAI', 'titre': res['titre'], 'titre_seo': titre_seo,
+                'description': couper(corps, 155), 'canonique': 'https://vevefrance.fr' + adresse, 'robots': ROBOTS,
+                'date_publication': quand, 'date_modification': quand, 'categorie_principale': ru,
+                'categories': '|'.join(dict.fromkeys([ru, 'veve'])), 'etiquettes': '', 'image': img,
+                'image_alt': res['titre'] if img else '', 'auteur': 'VeVeFrance', 'extrait': couper(corps, 200),
+                'contenu_html': en_html(res['paras']), 'source': 'traduction_auto', 'lien_original': s['url'],
+            })
+            nouveaux.append(ligne)
+            bardeaux_trad.append(b)
+            recents.append(m)
+            note(f'  traduit : {s["url"]} → {adresse} ({len(corps)} caractères)')
+
+    if nouveaux and ecrire:
+        if ws_res is None:
+            ws_res = ouvrir(os.environ['SHEET_ID']).add_worksheet(ONGLET_RESERVE, rows=200, cols=len(tete))
+            ws_res.update([tete], 'A1')
+            note(f'Onglet « {ONGLET_RESERVE} » créé (mêmes colonnes que « Articles »).')
+        ws_res.append_rows([[l.get(k, '') for k in tete] for l in nouveaux], value_input_option='RAW')
+        note(f'{len(nouveaux)} article(s) ajouté(s) à l\'onglet « {ONGLET_RESERVE} ».')
+    elif nouveaux:
+        note('TRADUCTION_ECRIRE ≠ oui : rien d\'écrit dans le Sheet (essai), articles gardés pour cette construction seulement.')
+    return nouveaux, ws_res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--source', help='essai hors ligne : fichier JSON des lignes de 📝C-BLOG')
+    ap.add_argument('--articles', help='essai hors ligne : articles.json du site')
+    a = ap.parse_args()
+
+    depuis = os.environ.get('TRADUCTION_DEPUIS', '2026-11-29').strip() or '2026-11-29'
+    maxi = int(os.environ.get('TRADUCTION_MAX', '5') or 5)
+    ecrire = os.environ.get('TRADUCTION_ECRIRE', '').strip().lower() == 'oui'
+    maintenant = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+    # 1. La réserve d'abord : même si la traduction échoue, les articles déjà
+    #    traduits restent dans la construction (fichier écrit à la fin).
+    reserve, ws_res, nouveaux, erreur = [], None, [], None
+    if a.source:
+        site = json.load(open(a.articles, encoding='utf-8'))
+        site = site['records'] if isinstance(site, dict) else site
+        tete = list(site[0].keys())
+    else:
+        sh = ouvrir(os.environ['SHEET_ID'])
+        tete, site = lignes(onglet(sh, 'Articles'))
+        ws_res = onglet(sh, ONGLET_RESERVE)
+        if ws_res is not None:
+            reserve = lignes(ws_res)[1]
+    try:
+        nouveaux, ws_res = traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant)
+    except Exception as e:  # jamais d'arrêt de la construction pour la traduction
+        erreur = e
+        note(f'::warning title=Traduction du blog::{type(e).__name__} : {e}. Rien de nouveau publié ce passage ; les articles déjà traduits restent.')
+
+    # 2. Fichier pour la construction (réserve + articles du passage)
+    tous = reserve + nouveaux
+    os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
+    json.dump({'tab': ONGLET_RESERVE, 'count': len(tous), 'records': tous}, open(SORTIE, 'w', encoding='utf-8'), ensure_ascii=False)
+    note(f'{SORTIE} : {len(tous)} article(s) traduit(s) au total.')
+    if erreur is not None:
+        sys.exit(3)  # signalé (alerte Olympe), la construction continue
+
+
+if __name__ == '__main__':
+    main()

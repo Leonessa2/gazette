@@ -43,7 +43,12 @@
 #            quand vrai_site = oui ;
 #   variable ENVOI_VPS = oui : allume l'envoi (toute autre valeur l'éteint) ;
 #   variable RECONSTRUCTION_AUTO = oui : allume la reconstruction de nuit ;
-#   secret   ALERTE_DISCORD : webhook du salon Olympe (alerte en cas d'échec).
+#   secret   ALERTE_DISCORD : webhook du salon Olympe (alerte en cas d'échec) ;
+#   variable TRADUCTION = oui : allume la traduction du blog VeVe (lot 6) ;
+#   secret ou variable SHEET_SCRAPEUR_ID : identifiant du Sheet du Scrapeur
+#            (onglet 📝C-BLOG, lu seulement) ; variables facultatives
+#            TRADUCTION_DEPUIS (AAAA-MM-JJ, défaut 2026-11-29) et
+#            TRADUCTION_MAX (articles par passage, défaut 5).
 
 name: Construire vevefrance
 
@@ -86,7 +91,7 @@ jobs:
     # La nuit : seulement si RECONSTRUCTION_AUTO = oui (variable du dépôt).
     if: github.event_name != 'schedule' || vars.RECONSTRUCTION_AUTO == 'oui'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       SITE: vevefrance
       # Choix de l'exécution : cases cochées à la main ; la nuit, toujours
@@ -134,6 +139,39 @@ jobs:
           pip install -q -r moteur/editorial/requirements.txt
           sed -i "s/SHEET_ID_ICI/$SHEET_ID/" sites/vevefrance/manifest.yml
           python moteur/editorial/lire_sheet.py --site vevefrance
+
+      # Lot 6 : nouveaux articles du blog VeVe traduits en français par Argos
+      # Translate (libre, gratuit, sans compte ni clé), outils/traduire_blog.py.
+      # Allumé si la variable TRADUCTION = oui. Jamais bloquant : une panne ne
+      # publie rien de nouveau, les articles déjà traduits restent, alerte Olympe.
+      - name: Garder Argos Translate en cache (programme et modèle)
+        if: env.CONTENU == 'sheet' && vars.TRADUCTION == 'oui'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.local/share/argos-translate
+            ~/.local/cache/argos-translate
+          key: argos-1.11.0-en-fr
+
+      - name: Traduire les nouveaux articles du blog VeVe (facultatif)
+        id: traduction
+        if: env.CONTENU == 'sheet' && vars.TRADUCTION == 'oui'
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ vars.SHEET_ID }}
+          SHEET_SCRAPEUR_ID: ${{ secrets.SHEET_SCRAPEUR_ID || vars.SHEET_SCRAPEUR_ID }}
+          TRADUCTION_DEPUIS: ${{ vars.TRADUCTION_DEPUIS }}
+          TRADUCTION_MAX: ${{ vars.TRADUCTION_MAX }}
+          # Écrit dans l'onglet « Traductions » seulement pour le vrai site ;
+          # sur l'essai, les articles servent à cette construction seulement.
+          TRADUCTION_ECRIRE: ${{ env.VRAI == 'true' && 'oui' || 'non' }}
+        run: |
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu argostranslate==1.11.0 \
+            || echo "::warning title=Traduction du blog::installation d'Argos Translate impossible."
+          python outils/traduire_blog.py
 
       # Données VeVe de l'accueil publiées par le Scrapeur dans les releases de
       # Leonessa2/jetonveve (CONTRAT.md v2 et v5, remplacées chaque jour) :
@@ -254,6 +292,17 @@ jobs:
       # Un échec ne casse rien : rien n'est envoyé, vevefrance.fr garde la
       # version précédente (l'envoi bascule d'un coup et garde 5 versions).
       # Message dans le salon Olympe si le secret ALERTE_DISCORD existe.
+      - name: Prévenir Olympe si la traduction du blog a échoué
+        if: always() && steps.traduction.outcome == 'failure' && env.VRAI == 'true'
+        env:
+          ALERTE: ${{ secrets.ALERTE_DISCORD }}
+          LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$ALERTE" ] || exit 0
+          MSG="⚠️ VeVe France : la traduction automatique du blog a échoué cette fois. Rien de nouveau n'est publié, le site et les articles déjà traduits sont intacts. Détail : $LIEN"
+          python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1], "allowed_mentions": {"parse": []}}))' "$MSG" \
+            | curl -fsS -m 20 -H "Content-Type: application/json" -d @- "$ALERTE" >/dev/null && echo "Alerte envoyée."
+
       - name: Prévenir Olympe en cas d'échec
         if: failure() && (env.NUIT == 'true' || env.VRAI == 'true')
         env:
