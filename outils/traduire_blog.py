@@ -165,12 +165,30 @@ def traduire_article(src, trad):
 
 
 # ----------------------------------------------------------------- Sheets
-def ouvrir(sheet_id):
+def identifiant(v):
+    """Identifiant d'un Sheet : accepte le lien complet ou l'identifiant seul
+    (ce qui suit /d/), sans espaces ni retours à la ligne."""
+    v = re.sub(r'\s+', '', str(v or ''))
+    m = re.search(r'/d/([A-Za-z0-9_-]+)', v)
+    return m[1] if m else v.strip('/')
+
+
+def ouvrir(sheet_id, nom='Sheet'):
     import gspread
     from google.oauth2.service_account import Credentials
     info = json.loads(os.environ['GOOGLE_SERVICE_ACCOUNT_JSON'])
     cred = Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/spreadsheets'])
-    return gspread.authorize(cred).open_by_key(sheet_id)
+    sid = identifiant(sheet_id)
+    if not re.fullmatch(r'[A-Za-z0-9_-]{20,}', sid):
+        raise RuntimeError(f'{nom} : identifiant mal formé ({len(sid)} caractères après nettoyage ; valeur non affichée)')
+    try:
+        return gspread.authorize(cred).open_by_key(sid)
+    except Exception as e:  # jamais la valeur du secret dans le message
+        code = getattr(getattr(e, 'response', None), 'status_code', None)
+        aide = {403: 'accès refusé : partager ce Sheet en lecture avec le compte de la clé',
+                404: 'Sheet introuvable : vérifier l\'identifiant'}.get(code, '')
+        raise RuntimeError(f'{nom} : ouverture impossible ({type(e).__name__}, code HTTP {code or "inconnu"}'
+                           f'{" : " + aide if aide else ""})') from None
 
 
 def onglet(sh, titre):
@@ -195,7 +213,7 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
     else:
         if not os.environ.get('SHEET_SCRAPEUR_ID'):
             raise RuntimeError('SHEET_SCRAPEUR_ID absent (identifiant du Sheet du Scrapeur)')
-        ws = onglet(ouvrir(os.environ['SHEET_SCRAPEUR_ID']), ONGLET_SOURCE)
+        ws = onglet(ouvrir(os.environ['SHEET_SCRAPEUR_ID'], 'Sheet du Scrapeur'), ONGLET_SOURCE)
         if ws is None:
             raise RuntimeError(f'onglet {ONGLET_SOURCE} introuvable dans le Sheet du Scrapeur')
         _, source = lignes(ws)
@@ -267,7 +285,7 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
 
     if nouveaux and ecrire:
         if ws_res is None:
-            ws_res = ouvrir(os.environ['SHEET_ID']).add_worksheet(ONGLET_RESERVE, rows=200, cols=len(tete))
+            ws_res = ouvrir(os.environ['SHEET_ID'], 'Sheet de VeVe France').add_worksheet(ONGLET_RESERVE, rows=200, cols=len(tete))
             ws_res.update([tete], 'A1')
             note(f'Onglet « {ONGLET_RESERVE} » créé (mêmes colonnes que « Articles »).')
         ws_res.append_rows([[l.get(k, '') for k in tete] for l in nouveaux], value_input_option='RAW')
@@ -296,7 +314,7 @@ def main():
         site = site['records'] if isinstance(site, dict) else site
         tete = list(site[0].keys())
     else:
-        sh = ouvrir(os.environ['SHEET_ID'])
+        sh = ouvrir(os.environ['SHEET_ID'], 'Sheet de VeVe France')
         tete, site = lignes(onglet(sh, 'Articles'))
         ws_res = onglet(sh, ONGLET_RESERVE)
         if ws_res is not None:
