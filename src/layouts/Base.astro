@@ -28,6 +28,10 @@ const precharge_webp = precharger ? srcsetWebp(precharger.src, precharger.srcset
 const ogTitre = og.titre || titre;
 const ogDesc = og.description || description;
 const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
+// Date de la barre des rubriques (maquette V14) : jour de la construction,
+// remplacée au chargement par le jour du lecteur (heure de Paris).
+const fmtDate = (d) => { const t = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).format(d); return t.charAt(0).toUpperCase() + t.slice(1); };
+const dateJour = fmtDate(new Date());
 ---
 <!doctype html>
 <html lang="fr-FR" prefix="og: https://ogp.me/ns#">
@@ -91,7 +95,8 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
 </header>
 <nav class="sub" aria-label="Rubriques">
   <div class="in">
-    <a href="/blog/" class={lienActif('/blog/')}>Actualités</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">OMI</a><a href="/veve-blog/" class={lienActif('/veve-blog/')}>Blog</a><a href="/veve-wiki/">Wiki</a>
+    <span class="date" id="vf-date">{dateJour}</span><span class="sep"></span>
+    <a href="/blog/" class={lienActif('/blog/')}>Actualités</a><a href="/veve-tracker/">Drops</a><a href="/blog/category/veve/comics/">Comics</a><a href="/blog/category/veve/collectible/">Collectibles</a><a href="/blog/category/veve/artwork/">Artworks</a><a href="/blog/category/omi/">Marché</a><a href="/blog/category/veve/intemporelsveve/">Guides</a><a href="/veve-blog/" class={lienActif('/veve-blog/')}>Blog</a><a href="/veve-mediatech/">Vidéos</a><a href="/veve-wiki/">Vevepedia</a><a href="/veve-museum/">Museum</a>
   </div>
 </nav>
 
@@ -137,6 +142,7 @@ const lienActif = (p) => (Astro.url.pathname === p ? 'on' : undefined);
   <a href="/veve-club/"><svg viewBox="0 0 24 24"><path d="M7 17h10l3 4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2z"/><path d="M9 10h.01M15 10h.01"/></svg>Club</a>
   <button type="button" id="tmenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
 </nav>
+<script is:inline>(function(){try{var e=document.getElementById('vf-date');if(!e)return;var t=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(new Date());e.textContent=t.charAt(0).toUpperCase()+t.slice(1);}catch(x){}})();</script>
 <script is:inline src="/veve-france.js" defer></script>
 </body>
 </html>
