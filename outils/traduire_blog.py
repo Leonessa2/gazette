@@ -65,7 +65,10 @@ FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de 
          'drop day': 'jour du drop', 'trailer': 'bande-annonce', 'craft': 'fabriquer', 'crafting': 'fabrication'}
 MOIS_JOURS = re.compile(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|On|In|At|The)\b')
 # Suite de mots à majuscule (avec « of », « the », « & »… au milieu), ou mot + numéro
-NOMS = re.compile(r"\b[A-Z][\w\-]*(?:(?:\s+(?:of|the|vs\.?|x))*(?::\s+|\s+)(?:[A-Z][\w\-]*\.?|#\d+|\d+))+(?:\s+#\d+)?|\b[A-Z][\w\-]*\s+#\d+")
+MOT_NOM = r"[A-Z](?:['’][A-Z])?[\w\-]*"  # O'Neil, D'Artagnan : apostrophe interne gardée
+NOMS = re.compile(rf"\b{MOT_NOM}(?:(?:\s+(?:of|the|vs\.?|x))*(?::\s+|\s+)(?:{MOT_NOM}\.?|#\d+|\d+))+(?:\s+#\d+)?|\b{MOT_NOM}\s+#\d+")
+DATE_EN = re.compile(r"\b(?:(?:On|In|At|By|From|Until)\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?\b|\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b")
+APOSTROPHE = re.compile(r"\b[A-Z]['’][A-Z][a-z]+\b")
 
 
 def note(msg):
@@ -139,27 +142,52 @@ class Traducteur:
             pk.install_from_path(dispo[0].download())
         self.tr = tr
         self.connus = set()  # noms propres de l'article en cours (voir noms())
+        self.propres = set()  # mots à majuscule de l'article (noms propres)
         self.jetons = {}
         for i, m in enumerate(sorted(GARDER, key=len, reverse=True)):
             self.jetons[m] = f'Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x'
+
+    def phrases(self, s):
+        """Traduit phrase par phrase : une phrase trop longue (titre recollé)
+        perdait sa fin. Si la traduction d'une phrase est bien plus courte que
+        l'original, elle est recoupée aux virgules et retraduite."""
+        out = []
+        for ph in re.split(r'(?<=[.!?])\s+(?=[A-Z"“(])', s):
+            t = self.tr.translate(ph, 'en', 'fr')
+            if len(ph) > 120 and len(t) < 0.7 * len(ph):
+                morceaux = re.split(r'(?<=[,;])\s+', ph)
+                if len(morceaux) > 1:
+                    t = ' '.join(self.tr.translate(m, 'en', 'fr') for m in morceaux)
+            out.append(t)
+        return ' '.join(out)
 
     def noms(self, paras):
         """Noms propres de l'article : suites de mots à majuscule trouvées dans
         les vrais paragraphes (écrits en minuscules, contrairement aux titres
         anglais où chaque mot prend une majuscule)."""
         self.connus = set()
+        # Mots propres : écrits avec une majuscule ailleurs qu'en début de phrase,
+        # ou collés à un autre mot à majuscule (« Marco Checchetto »)
+        self.propres = set()
+        for p in paras:
+            for m in re.finditer(r"\b[A-Z][a-z]+\b", p):
+                avant = p[:m.start()].rstrip()
+                apres = p[m.end():m.end() + 2]
+                if (avant and not re.search(r'[.!?:"“(]$', avant)) or re.match(r'\s[A-Z]', apres) or re.search(r'[A-Z][\w\-]*$', avant):
+                    self.propres.add(m.group(0))
         for p in paras:
             if len(p) > 120:
                 for m in NOMS.finditer(p):
                     mots_ = m.group(0).split()
                     debut = m.start() == 0 or re.search(r'[.!?:]\s*$', p[:m.start()])
                     v = m.group(0)
-                    if debut and MOIS_JOURS.match(v):  # « On November 20 » n'est pas un nom
-                        continue
-                    v = re.sub(r'\s+\d+$', '', v) if MOIS_JOURS.search(v) else v
-                    if debut and len(mots_) >= 3:  # en début de phrase, le 1er mot est souvent un verbe (« Collect »)
+                    # Dates anglaises retirées (« On November 20 », « December 18, 2026 ») ;
+                    # « April O'Neil » reste un nom (April n'y est pas un mois)
+                    v = DATE_EN.sub(' ', v).strip()
+                    if debut and len(v.split()) >= 3:  # en début de phrase, le 1er mot est souvent un verbe (« Collect »)
                         v = ' '.join(v.split()[1:])
-                    if len(re.findall(r'\b[A-Z]', v)) >= 2 and not (debut and len(mots_) == 2) and not MOIS_JOURS.search(v):
+                    if len(re.findall(r'\b[A-Z]', v)) >= 2 and not (debut and len(v.split()) == 2 and not APOSTROPHE.search(v)) \
+                            and not re.fullmatch(r'(?:On|In|At|The)\s+\w+', v):
                         self.connus.add(v)
 
     def __call__(self, texte, titre=False):
@@ -184,6 +212,7 @@ class Traducteur:
         for n in sorted(self.connus, key=len, reverse=True):
             s = s.replace(n, garder_txt(n))
         s = re.sub(r"\b[A-Z][\w\-]*\s+#\d+", lambda m: garder(m), s)
+        s = APOSTROPHE.sub(lambda m: garder(m), s)  # O'Neil seul
         fixes = {}
         for i, (en, fr) in enumerate(sorted(FIXES.items(), key=lambda x: -len(x[0]))):
             k = f'Zqf{i:02d}x'
@@ -196,8 +225,11 @@ class Traducteur:
         s = re.sub(r"(Zq[a-z0-9]+x)(\.?)['’]s\b", r"\1\2", s)
         s = re.sub(r"\b([A-Z][\w\-]*\.?)['’]s\b", r"\1", s)  # autres noms propres
         if titre or titre_anglais(texte):  # titres anglais en majuscules à chaque mot : en minuscules (hors noms gardés)
-            s = re.sub(r'\b([A-Z])([a-z]{2,})\b', lambda m: m.group(1).lower() + m.group(2), s)
-        out = self.tr.translate(s, 'en', 'fr')
+            # « Marco Checchetto » reste en majuscules (nom propre de l'article) ;
+            # les autres mots (« Trailer », « Reveals », « Covers ») sont baissés
+            s = re.sub(r'\b([A-Z])([a-z]{2,})\b', lambda m: m.group(0) if m.group(0) in self.propres else m.group(1).lower() + m.group(2), s)
+            s = re.sub(r'(?<=[a-z]-)([A-Z])([a-z])\b', lambda m: m.group(1).lower() + m.group(2), s)  # « team-Up » → « team-up »
+        out = self.phrases(s)
         for m, j in self.jetons.items():
             out = re.sub(j, m, out, flags=re.I)
         for k, v in noms.items():
