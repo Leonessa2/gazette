@@ -51,6 +51,8 @@
 #            TRADUCTION_MAX (articles par passage, défaut 5) ;
 #   variable CALENDRIER_IMAGE_URL : adresse publique de l'image PNG du
 #            calendrier des drops de la semaine (facultatif, page Tracker) ;
+#   variable INDEXNOW_CLE : clé IndexNow (8 à 128 lettres, chiffres ou tirets),
+#            créée par Preda (Bing Webmaster Tools) ; vide = IndexNow éteint ;
 #   variable NEWSLETTER_FORMULAIRE : adresse du formulaire Brevo de la lettre
 #            mensuelle (https://….sibforms.com/serve/…) ; vide = aucun module.
 
@@ -302,6 +304,19 @@ jobs:
           test -f dist/404.html || { echo "::error::pas de page 404"; exit 1; }
           echo "Pages construites : $(find dist -name '*.html' | wc -l)"
 
+      # IndexNow (SEO-EXIGENCES D bis 9), vrai site seulement : éteint tant que
+      # la variable INDEXNOW_CLE est vide (clé créée et posée par Preda). Avant
+      # l'envoi : fichier de clé dans dist/ et liste des adresses nouvelles,
+      # modifiées ou retirées (plans construits comparés aux plans en ligne).
+      - name: IndexNow — clé et adresses changées (facultatif)
+        if: env.VRAI == 'true' && env.CONTENU == 'sheet' && vars.INDEXNOW_CLE != ''
+        continue-on-error: true
+        env:
+          INDEXNOW_CLE: ${{ vars.INDEXNOW_CLE }}
+        run: |
+          python3 outils/indexnow.py cle
+          python3 outils/indexnow.py liste
+
       # ------------------------------------------------------ envoi (essai)
       - name: Envoyer sur l'ESSAI (essai.vevefrance.fr)
         if: env.ESSAI_ENVOI == 'true' && vars.ENVOI_VPS == 'oui'
@@ -327,6 +342,14 @@ jobs:
           empreinte: ${{ vars.VPS_EMPREINTE }}
           adresse: ${{ env.VERIFIER_A }}
           cle: ${{ secrets.VPS_CLE_SSH }}
+
+      # Après un envoi réussi : prévenir Bing, Yandex… (jamais bloquant)
+      - name: IndexNow — prévenir les moteurs (facultatif)
+        if: env.VRAI == 'true' && env.ESSAI_ENVOI != 'true' && env.CONTENU == 'sheet' && vars.ENVOI_VPS == 'oui' && vars.INDEXNOW_CLE != ''
+        continue-on-error: true
+        env:
+          INDEXNOW_CLE: ${{ vars.INDEXNOW_CLE }}
+        run: python3 outils/indexnow.py envoyer
 
       - name: Envoi éteint
         if: (env.ESSAI_ENVOI == 'true' || env.VRAI == 'true') && vars.ENVOI_VPS != 'oui'
