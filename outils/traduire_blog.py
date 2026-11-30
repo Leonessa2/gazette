@@ -241,6 +241,7 @@ class Traducteur:
                     # Dates anglaises retirées (« On November 20 », « December 18, 2026 ») ;
                     # « April O'Neil » reste un nom (April n'y est pas un mois)
                     v = DATE_EN.sub(' ', v).strip()
+                    v = re.sub(r'^(?:The|A|An)\s+', '', v)  # « The Foot Clan » → nom « Foot Clan » (sinon « the » reste en anglais)
                     if debut and len(v.split()) >= 3:  # en début de phrase, le 1er mot est souvent un verbe (« Collect »)
                         v = ' '.join(v.split()[1:])
                     if len(re.findall(r'\b[A-Z]', v)) >= 2 and not (debut and len(v.split()) == 2 and not APOSTROPHE.search(v)) \
@@ -258,12 +259,13 @@ class Traducteur:
         sortie = {}
         if self.google is not None and a_trad:
             try:
-                res = self.google.lot([preps[i][0] for i in a_trad])
+                envoi = {i: self.prep(*morceaux[i], google=True)[0] for i in a_trad}
+                res = self.google.lot([envoi[i] for i in a_trad])
             except Exception as e:
                 note(f'  Google indisponible ({type(e).__name__}) : Argos pour ce passage')
                 self.google, res = None, []
             for i, r in zip(a_trad, res):
-                s = preps[i][0]
+                s = envoi[i]
                 jetons = set(re.findall(r'Zq[a-z0-9]+x', s))
                 ok = r.strip() and all(re.search(j, r, re.I) for j in jetons) and 0.6 * len(s) <= len(r) <= 2.2 * len(s) + 20
                 if ok:
@@ -280,7 +282,10 @@ class Traducteur:
             out.append(self.fin(sortie[i], ctx))
         return out
 
-    def prep(self, texte, titre=False):
+    def prep(self, texte, titre=False, google=False):
+        """Texte protégé (jetons) prêt à traduire. google=True : version pour
+        Google, qui comprend mieux l'anglais tel quel (majuscules des titres,
+        possessifs « Captain America's Son », mots courants comme « trailer »)."""
         s = texte
         for m, r in REMPLACER.items():
             s = re.sub(rf'\b{m}\b', r, s)
@@ -304,7 +309,7 @@ class Traducteur:
         s = re.sub(r"\b[A-Z][\w\-]*\s+#\d+", lambda m: garder(m), s)
         s = APOSTROPHE.sub(lambda m: garder(m), s)  # O'Neil seul
         fixes = {}
-        for i, (en, fr) in enumerate(sorted(FIXES.items(), key=lambda x: -len(x[0]))):
+        for i, (en, fr) in enumerate([] if google else sorted(FIXES.items(), key=lambda x: -len(x[0]))):
             k = f'Zqf{i:02d}x'
             s2 = re.sub(rf'\b{re.escape(en)}\b', k, s, flags=0 if en[0].isupper() else re.I)
             if s2 != s:
@@ -312,9 +317,11 @@ class Traducteur:
                 s = s2
         for m, j in self.jetons.items():
             s = re.sub(rf'\b{re.escape(m)}\b', j, s, flags=re.I)
-        s = re.sub(r"(Zq[a-z0-9]+x)(\.?)['’]s\b", r"\1\2", s)
-        s = re.sub(r"\b([A-Z][\w\-]*\.?)['’]s\b", r"\1", s)  # autres noms propres
-        if titre or titre_anglais(texte):  # titres anglais en majuscules à chaque mot : en minuscules (hors noms gardés)
+        if not google:
+            s = re.sub(r"(Zq[a-z0-9]+x)(\.?)['’]s\b", r"\1\2", s)
+            s = re.sub(r"\b([A-Z][\w\-]*\.?)['’]s\b", r"\1", s)  # autres noms propres
+        s = re.sub(r'\s&\s', ' and ', s)  # « Collect & Craft » : Google rendait « récupérer ? et fabriquer »
+        if not google and (titre or titre_anglais(texte)):  # titres anglais en majuscules à chaque mot : en minuscules (hors noms gardés)
             # « Marco Checchetto » reste en majuscules (nom propre de l'article) ;
             # les autres mots (« Trailer », « Reveals », « Covers ») sont baissés
             s = re.sub(r'\b([A-Z])([a-z]{2,})\b', lambda m: m.group(0) if m.group(0) in self.propres else m.group(1).lower() + m.group(2), s)
@@ -330,6 +337,17 @@ class Traducteur:
         for k, v in fixes.items():
             out = re.sub(k, v, out, flags=re.I)
         out = re.sub(r"(?<=[\w.])[=\-]S\b|(?<=Jr\.)S\b", '', out)  # restes de possessif (sécurité)
+        out = re.sub(r'(?<![.\w])\.\.(?!\.)|(?<=\w)\.\.(?!\.)', '.', out)  # « Doctor Doom.. » → « Doctor Doom. »
+        # « bande-annonce » est féminin (le mot gardé par jeton arrivait au masculin)
+        out = re.sub(r'\b([Ll])e bande-annonce', r'\1a bande-annonce', out)
+        out = re.sub(r'\b([Dd])u bande-annonce', r'\1e la bande-annonce', out)
+        out = re.sub(r'\b([Aa])u bande-annonce', lambda m: ('À' if m.group(1) == 'A' else 'à') + ' la bande-annonce', out)
+        out = re.sub(r'\b([Uu])n bande-annonce', r'\1ne bande-annonce', out)
+        out = re.sub(r'\b([Cc])e bande-annonce', r'\1ette bande-annonce', out)
+        out = re.sub(r'\bbande-annonce final\b', 'bande-annonce finale', out)
+        # élision devant un nom gardé : « du Avengers » → « d'Avengers », « le Iron Man » → « l'Iron Man »
+        out = re.sub(r'\b([Dd])(?:e|u) (?=[AEIOUÉ][a-z])', r"\1'", out)
+        out = re.sub(r'\b([Ll])(?:e|a) (?=[AEIOUÉ][a-z])', r"\1'", out)
         out = dates_fr(out.strip())
         if (titre or titre_anglais(texte)) and out:
             out = out[0].upper() + out[1:]
@@ -469,7 +487,11 @@ def lignes(ws):
 # -------------------------------------------------------------- programme
 def champs(res, s, quand):
     """Champs d'un article traduit (sans l'adresse ni la date de publication)."""
-    corps = ' '.join(p for p in res['paras'] if not intertitre(p)) or ' '.join(res['paras'])
+    avert = re.compile(r"éditorial rédigé par VeVe|n'est ni affilié|ni approuvé|editorial written by VeVe", re.I)
+    vrais = [p for p in res['paras'] if not intertitre(p) and not avert.search(p)]
+    corps = ' '.join(vrais) or ' '.join(p for p in res['paras'] if not intertitre(p)) or ' '.join(res['paras'])
+    if corps.lower().startswith(res['titre'].lower()):  # description qui répétait le titre
+        corps = corps[len(res['titre']):].lstrip(' :.-—') or corps
     ru = RUBRIQUE.get(str(s.get('category', '')).strip().lower(), 'veve')
     t = res['titre']
     titre_seo = t + MARQUE if len(t + MARQUE) <= 60 else t if len(t) <= 65 else t[:65].rsplit(' ', 1)[0].rstrip(' ,;:-')
