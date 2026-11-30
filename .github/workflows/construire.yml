@@ -1,4 +1,4 @@
-# Dépôt : Leonessa2/gazette — fichier : .github/workflows/construire.yml (29/11/2026)
+# Dépôt : Leonessa2/gazette — fichier : .github/workflows/construire.yml (30/11/2026)
 #
 # Construire vevefrance.fr en fichiers statiques et, si demandé, l'envoyer sur
 # l'ESSAI (essai.vevefrance.fr) ou, le jour de la bascule seulement, sur le
@@ -182,6 +182,26 @@ jobs:
           pip install -q --extra-index-url https://download.pytorch.org/whl/cpu argostranslate==1.11.0 \
             || echo "::warning title=Traduction du blog::installation d'Argos Translate impossible."
           python outils/traduire_blog.py
+
+      # Images principales des articles du blog VeVe traduits (SEO-EXIGENCES C) :
+      # servies par vevefrance.fr (/medias/blog/), en 3 tailles avec WebP, au lieu
+      # de cms-media.veve.me. Fabriquées une fois puis gardées en cache. Jamais
+      # bloquant : en cas de souci, l'article garde l'adresse d'origine.
+      - name: Garder les images du blog en cache
+        if: env.CONTENU == 'sheet'
+        uses: actions/cache@v4
+        with:
+          path: .images-blog
+          key: images-blog-${{ github.run_id }}
+          restore-keys: images-blog-
+
+      - name: Héberger les images des articles du blog VeVe (facultatif)
+        if: env.CONTENU == 'sheet'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          pip install -q pillow==12.0.0 || echo "::warning title=Images du blog::installation de Pillow impossible."
+          python outils/images_blog.py
 
       # Données VeVe de l'accueil publiées par le Scrapeur dans les releases de
       # Leonessa2/jetonveve (CONTRAT.md v2 et v5, remplacées chaque jour) :

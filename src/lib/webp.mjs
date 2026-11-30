@@ -1,4 +1,4 @@
-// Dépôt : Leonessa2/gazette — fichier : src/lib/webp.mjs (28/11/2026)
+// Dépôt : Leonessa2/gazette — fichier : src/lib/webp.mjs (30/11/2026)
 //
 // WebP des images servies par vevefrance.fr. Serveur crée sur le VPS, à côté
 // de chaque JPEG/PNG, un fichier « image.ext.webp » quand il est au moins 5 %
@@ -7,7 +7,9 @@
 // srcset) ont leur WebP : sinon le navigateur pourrait demander un fichier
 // absent (404) ou une taille trop petite. Le .jpg/.png reste dans <img>,
 // og:image et les données structurées.
-import { readFileSync, existsSync } from 'node:fs';
+// Images du blog VeVe traduit (outils/images_blog.py, 30/11) : leurs WebP sont
+// fabriqués à la construction dans public/medias/blog/ et comptés ici aussi.
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 let liste = null;
@@ -15,6 +17,8 @@ function webps() {
   if (liste) return liste;
   const f = join(process.cwd(), 'sites', 'vevefrance', 'webp.txt');
   liste = new Set();
+  const blog = join(process.cwd(), 'public', 'medias', 'blog');
+  if (existsSync(blog)) for (const n of readdirSync(blog)) if (n.endsWith('.webp')) liste.add('/medias/blog/' + n.replace(/\.webp$/, ''));
   if (!existsSync(f)) return liste; // pas de liste : aucune <source>, rien de cassé
   for (const l of readFileSync(f, 'utf-8').split(/\r?\n/)) {
     const t = l.trim();

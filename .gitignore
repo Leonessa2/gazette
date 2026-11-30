@@ -12,3 +12,7 @@ sites/*/editorial/
 .donnees/
 __pycache__/
 public/veve-tracker/calendrier-des-drops.png
+
+# Images du blog VeVe fabriquées à la construction (outils/images_blog.py)
+.images-blog/
+public/medias/blog/
