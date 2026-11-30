@@ -8,7 +8,7 @@ import Ariane from '../../components/Ariane.astro';
 import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
 import Photo from '../../components/Photo.astro';
 import Parrainage from '../../components/Parrainage.astro';
-import { grapheArticle, imageRankMath, PREDA_URL } from '../../lib/seo.mjs';
+import { grapheArticle, imageRankMath, PREDA_URL, AUTEUR } from '../../lib/seo.mjs';
 
 export function getStaticPaths() {
   return contenu().articles.map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -58,9 +58,9 @@ const figMini = figurines(1, 2)[0];
       <a class={`tag ${r.classe}`} href={cheminCategorie(r.slug)}>{r.nom}</a>
       <h1>{a.titre}</h1>
       <div class="byline">
-        <span class="av-b">P</span>
-        {/* Auteur : Preda, avec sa page (SEO-EXIGENCES D bis 3, lot seo-editeur) */}
-        <span><b><a href="/a-propos/preda/" rel="author">Preda</a><span class="org"> · VeVe France</span></b>
+        <span class="av-b">VP</span>
+        {/* Auteur : VeVePreda, avec sa page (SEO-EXIGENCES D bis 3, lot seo-editeur ; nom décidé par Preda le 30/11) */}
+        <span><b><a href="/a-propos/preda/" rel="author">{AUTEUR}</a><span class="org"> · VeVe France</span></b>
           <small>Publié le <time datetime={a.date_publication}>{dateFr(a.date_publication)}</time>{modifie && <> · mis à jour le <time datetime={a.date_modification}>{dateFr(a.date_modification)}</time></>} · {minutes(a.mots)} min de lecture</small></span>
         <div class="share" role="group" aria-label="Partager">
           <button type="button" id="copyLink" data-lien={lienPartage} aria-label="Copier le lien"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
