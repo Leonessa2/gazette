@@ -962,6 +962,7 @@ html,body{overflow-x:clip}
 .byline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
 .byline > span{display:flex;flex-direction:column}
 .byline small{color:var(--muted);font-size:12.5px}
+.byline .org{font-weight:500;color:var(--muted)}
 .av-b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-head);font-weight:900;font-size:13px;background:linear-gradient(135deg,var(--bleu),var(--rouge));color:#fff}
 .share{margin-left:auto;display:flex;gap:8px;align-items:center}
 .share a,.share button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:none;color:var(--soft);display:grid;place-items:center;cursor:pointer;transition:.25s}

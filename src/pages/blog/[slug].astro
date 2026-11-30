@@ -1,5 +1,5 @@
 ---
-// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/[slug].astro (28/11/2026)
+// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/[slug].astro (30/11/2026)
 // Page article : mêmes adresses (/blog/<slug>/), balises Rank Math reprises,
 // texte converti depuis la page affichée (ou l'export), dates d'origine,
 // fil d'Ariane, « À lire aussi » rétabli (SEO-EXIGENCES A et D bis).
@@ -8,7 +8,7 @@ import Ariane from '../../components/Ariane.astro';
 import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiquette, nomCategorie, urlImage, vignette, resume, SITE } from '../../lib/donnees.mjs';
 import Photo from '../../components/Photo.astro';
 import Parrainage from '../../components/Parrainage.astro';
-import { grapheArticle, imageRankMath } from '../../lib/seo.mjs';
+import { grapheArticle, imageRankMath, PREDA_URL } from '../../lib/seo.mjs';
 
 export function getStaticPaths() {
   return contenu().articles.map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -17,7 +17,6 @@ const { a } = Astro.props;
 const r = rubrique(a);
 const etapes = [{ nom: 'Accueil', href: '/' }, { nom: 'Actualités', href: '/blog/' },
   { nom: r.nom, href: cheminCategorie(r.slug) }, { nom: a.titre }];
-const auteurUrl = `${SITE}/a-propos/`;
 const aussi = lireAussi(a, 3);
 const image = a.image ? { src: a.image, width: a.image_largeur, height: a.image_hauteur, alt: a.image_alt || a.titre } : null;
 // Sans image principale : l'image de partage choisie par Rank Math (première image du texte)
@@ -48,8 +47,8 @@ import { figurines } from '../../lib/accueil.mjs';
 const figMini = figurines(1, 2)[0];
 ---
 <Base titre={a.titre_seo} description={a.description} canonique={a.canonique || SITE + a.adresse} robots={a.robots}
-  page="article" ld={grapheArticle(a, etapes, auteurUrl)}
-  og={{ type: 'article', titre: a.og_titre, description: a.og_description, image: (image ? imageRankMath(image, a.image_srcset) : imagePartage) || undefined, publie: a.date_publication,
+  page="article" ld={grapheArticle(a, etapes)}
+  og={{ type: 'article', auteur: PREDA_URL, titre: a.og_titre, description: a.og_description, image: (image ? imageRankMath(image, a.image_srcset) : imagePartage) || undefined, publie: a.date_publication,
         modifie: a.date_modification, section: nomCategorie(a.categorie_principale || r.slug), tags: a.etiquettes.map(nomEtiquette) }}
   precharger={a.image ? { src: a.image, srcset: a.image_srcset, sizes } : null}>
 <main class="in">
@@ -59,8 +58,9 @@ const figMini = figurines(1, 2)[0];
       <a class={`tag ${r.classe}`} href={cheminCategorie(r.slug)}>{r.nom}</a>
       <h1>{a.titre}</h1>
       <div class="byline">
-        <span class="av-b">VF</span>
-        <span><b><a href="/a-propos/" rel="author">{a.auteur === 'VeVeFrance' ? 'La rédac VeVe France' : a.auteur}</a></b>
+        <span class="av-b">P</span>
+        {/* Auteur : Preda, avec sa page (SEO-EXIGENCES D bis 3, lot seo-editeur) */}
+        <span><b><a href="/a-propos/preda/" rel="author">Preda</a><span class="org"> · VeVe France</span></b>
           <small>Publié le <time datetime={a.date_publication}>{dateFr(a.date_publication)}</time>{modifie && <> · mis à jour le <time datetime={a.date_modification}>{dateFr(a.date_modification)}</time></>} · {minutes(a.mots)} min de lecture</small></span>
         <div class="share" role="group" aria-label="Partager">
           <button type="button" id="copyLink" data-lien={lienPartage} aria-label="Copier le lien"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
