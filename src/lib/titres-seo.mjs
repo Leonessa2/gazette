@@ -8,24 +8,25 @@
 // suit. Ne changent pas : l'adresse, le titre affiché (H1), le texte, les
 // dates, le résumé des cartes et du flux. Chaque titre ne dit que ce que l'article contient (chiffres relus
 // dans le texte). Retirer une ligne = retour au titre du Sheet.
-// Titre : 60 caractères au plus avant « - VeVe France » ; description : 155 au plus.
+// Titre : 60 caractères au plus avant « - VeVe France » ; description : 155 au plus,
+// phrase entière avec un point final. Aucune promesse qui vieillit (vente « en cours »…).
 const SUFFIXE = ' - VeVe France';
 const TITRES = [
   ['/blog/les-10-personnages-danime-les-plus-puissants-de-tous-les-temps/',
-    'Personnages d\'anime les plus puissants : top 10 (Goku, Gojo…)',
+    'Personnages d\'anime les plus puissants : top 10 (Goku, Gojo)',
     'Goku, Saitama, Naruto, Luffy, Gojo, Zeno… Notre classement des 10 personnages d\'anime les plus puissants de tous les temps, et ce qui les rend uniques.'],
   ['/blog/comment-regarder-les-films-jurassic-park-dans-lordre-chronologique/',
     'Jurassic Park dans l\'ordre : les 7 films, de 1993 à 2025',
     'Dans quel ordre regarder Jurassic Park ? Les 7 films dans l\'ordre, de Jurassic Park (1993) à Jurassic World Renaissance (2025), et ce qui les relie.'],
   ['/blog/les-8-meilleurs-manhwas-de-tous-les-temps/',
     'Meilleurs manhwas : top 8 à lire (Solo Leveling, Lookism…)',
-    'Qu\'est-ce qu\'un manhwa et lesquels lire ? Notre top 8 des meilleurs manhwas coréens : Solo Leveling, Tower of God, Omniscient Reader\'s Viewpoint, Lookism…'],
+    'Qu\'est-ce qu\'un manhwa et lesquels lire ? Notre top 8 des meilleurs manhwas coréens, de Solo Leveling à Tower of God, Lookism et Eleceed.'],
   ['/blog/carte-pokemon-pikachu-illustrator-psa-10-de-logan-paul-auctions/',
-    'Pikachu Illustrator PSA 10 : la carte de Logan Paul en vente',
-    'La Pikachu Illustrator PSA 10 de Logan Paul, achetée 5,275 millions de dollars (record Guinness), remise aux enchères chez Goldin : rareté, histoire, prix'],
+    'Pikachu Illustrator PSA 10 de Logan Paul : les enchères 2026',
+    'La Pikachu Illustrator PSA 10 de Logan Paul, achetée 5,275 millions de dollars (record Guinness), remise aux enchères chez Goldin en 2026 : son histoire.'],
   ['/blog/grogu-est-il-apparente-a-yoda-le-mystere-de-star-wars-enfin-resolu/',
     'Grogu est-il le fils de Yoda ? Ce que dit vraiment Star Wars',
-    'Grogu n\'est ni Yoda jeune, ni son fils confirmé : il semble de la même espèce que Yoda et Yaddle. Ce que dit le canon Star Wars, et ce qui reste un mystère'],
+    'Grogu n\'est ni Yoda jeune, ni son fils confirmé : il semble de la même espèce que Yoda et Yaddle. Ce que dit le canon Star Wars et ce qui reste un mystère.'],
   ['/blog/les-10-cartes-a-collectionner-disney-les-plus-cheres/',
     'Cartes Disney les plus chères : le top 10 des ventes records',
     'Jusqu\'à 500 000 $ pour une Mickey Mouse : les 10 cartes à collectionner Disney les plus chères (Superfractor 1/1, Sapphire), de Stitch à Buzz l\'Éclair.'],
