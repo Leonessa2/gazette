@@ -291,6 +291,14 @@ jobs:
           NEWSLETTER_FORMULAIRE: ${{ vars.NEWSLETTER_FORMULAIRE }}
         run: npm run build
 
+      # Vitesse (SEO-EXIGENCES B, lot vitesse-2) : une feuille de style par type
+      # de page, réduite aux règles que ce type utilise. Jamais bloquant : en
+      # cas d'erreur, les pages gardent la feuille commune.
+      - name: Alléger la feuille de style par type de page
+        if: env.CONTENU == 'sheet'
+        continue-on-error: true
+        run: node outils/css_par_page.mjs dist
+
       # Vrai site : ce contrôle refuse aussi tout réglage d'essai resté dans
       # une page (noindex, robots-prod) et tout brouillon « [à compléter ».
       - name: Contrôler le site construit (balises, H1, noindex)
