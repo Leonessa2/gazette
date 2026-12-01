@@ -1,5 +1,5 @@
 ---
-// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/[slug].astro (30/11/2026)
+// Dépôt : Leonessa2/gazette — fichier : src/pages/blog/[slug].astro (01/12/2026)
 // Page article : mêmes adresses (/blog/<slug>/), balises Rank Math reprises,
 // texte converti depuis la page affichée (ou l'export), dates d'origine,
 // fil d'Ariane, « À lire aussi » rétabli (SEO-EXIGENCES A et D bis).
@@ -9,6 +9,7 @@ import { cheminCategorie, contenu, rubrique, lireAussi, dateFr, minutes, nomEtiq
 import Photo from '../../components/Photo.astro';
 import Parrainage from '../../components/Parrainage.astro';
 import { grapheArticle, imageRankMath, PREDA_URL, AUTEUR } from '../../lib/seo.mjs';
+import { webpContenu } from '../../lib/webp.mjs';
 
 export function getStaticPaths() {
   return contenu().articles.map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -29,7 +30,7 @@ const sizes = '(max-width: 760px) 100vw, 1100px';
 const vus = new Set();
 const ancre = (t) => { let b = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&[a-z]+;/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'partie'; let x = b, i = 2; while (vus.has(x)) x = `${b}-${i++}`; vus.add(x); return x; };
 const sommaire = [];
-const html = String(a.contenu_html || '').replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (m, at = '', inner) => {
+const html = webpContenu(a.contenu_html).replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (m, at = '', inner) => {
   if (/\sid=/.test(at)) return m;
   const texte = inner.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   if (!texte) return m;

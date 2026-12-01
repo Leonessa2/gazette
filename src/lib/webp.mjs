@@ -50,3 +50,24 @@ export function srcsetWebp(src, srcset) {
   }
   return out.join(', ');
 }
+
+// Vitesse (SEO-EXIGENCES B, lot vitesse-1 du 01/12) : dans le TEXTE des
+// articles et des pages, chaque <img> servie par vevefrance.fr dont toutes les
+// tailles ont leur WebP reçoit un <picture> avec <source type="image/webp">.
+// Le <img> (src, srcset, alt, largeur, hauteur, lazy) ne change pas : le texte
+// reste le même, seul le format choisi par le navigateur change. Les <img>
+// déjà dans un <picture> et les images d'autres hébergeurs ne bougent pas.
+// L'image principale répétée en tête du texte (« Image actuelle ») reprend
+// ainsi le même fichier WebP que l'en-tête (déjà en cache) au lieu d'un JPEG.
+const attr = (t, n) => { const m = t.match(new RegExp(`\\s${n}\\s*=\\s*"([^"]*)"`, 'i')); return m ? m[1] : null; };
+export function webpContenu(html) {
+  return String(html || '').replace(/<picture\b[\s\S]*?<\/picture>|<img\b[^>]*>/gi, (t) => {
+    if (!/^<img/i.test(t)) return t;
+    const src = attr(t, 'src');
+    if (!src || !/^(https:\/\/vevefrance\.fr)?\/(wp-content\/uploads|medias)\//.test(src)) return t;
+    const ws = srcsetWebp(src.replace(/&amp;/g, '&'), (attr(t, 'srcset') || '').replace(/&amp;/g, '&'));
+    if (!ws) return t;
+    const sizes = attr(t, 'sizes');
+    return `<picture><source type="image/webp" srcset="${ws.replace(/&/g, '&amp;')}"${sizes ? ` sizes="${sizes}"` : ''}>${t}</picture>`;
+  });
+}
