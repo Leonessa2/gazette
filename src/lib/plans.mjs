@@ -46,10 +46,14 @@ export function planCategories() {
 export function nbPlansArticles() { return Math.max(1, Math.ceil(articlesPlan().length / PAR_PLAN)); }
 export function planIndex() {
   // lastmod de chaque plan = la plus récente de ses adresses (comme Rank Math)
+  // sauf post-sitemap2 et suivants : chaque article publié y pousse les plus anciens du
+  // plan précédent. Le plan change donc à cette date-là, même si ses articles sont vieux
+  // (il annonçait 2025-01-18 alors qu'il change à chaque publication).
   const der = (x) => maxi([...x.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]));
-  const plans = [...Array.from({ length: nbPlansArticles() }, (_, i) => [`post-sitemap${i + 1}.xml`, planArticles(i + 1)]),
+  const parution = maxi(articlesPlan().map((a) => a.date_publication));
+  const plans = [...Array.from({ length: nbPlansArticles() }, (_, i) => [`post-sitemap${i + 1}.xml`, planArticles(i + 1), i ? parution : '']),
     ['page-sitemap.xml', planPages()], ['category-sitemap.xml', planCategories()]];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${plans.map(([p, x]) => `<sitemap><loc>${SITE}/${p}</loc><lastmod>${esc(der(x))}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${plans.map(([p, x, d]) => `<sitemap><loc>${SITE}/${p}</loc><lastmod>${esc(maxi([der(x), d || '']))}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>`;
 }
 // Google News : articles publiés dans les dernières 48 h (souvent vide jusqu'au lot 6)
 export function planNews(maintenant = Date.now()) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Dépôt : Leonessa2/gazette — fichier : outils/traduire_blog.py (29/11/2026)
+# Dépôt : Leonessa2/gazette — fichier : outils/traduire_blog.py (29/11/2026, réglages du 21/12/2026)
 #
 # Lot 6 : les nouveaux articles du blog VeVe publiés en français, sans action
 # humaine (décisions de Preda du 29/11 : gratuit, sans compte, sans clé, sans
@@ -102,11 +102,48 @@ def mots(s, n=4):
     return [m for m in re.findall(r'[a-z]+', s) if len(m) >= n]
 
 
-def cosinus(a, b):
-    ca, cb = Counter(a), Counter(b)
-    num = sum(ca[k] * cb[k] for k in ca.keys() & cb.keys())
-    den = math.sqrt(sum(v * v for v in ca.values())) * math.sqrt(sum(v * v for v in cb.values()))
-    return num / den if den else 0.0
+# Mots français trop courants pour dire de quoi parle un article (accents retirés)
+MOTS_VIDES = set('''alors apres aucun aussi autre autres avant avec avoir avons ayant bien cela celle celles celui
+ceux cette chacun chacune chaque chez comme comment dans depuis dernier derniere deux devant donc dont elle elles
+encore entre etaient etait etant etes etre fait faire faut font furent grace jusqu juste laquelle lequel lesquels leur
+leurs lors lorsque mais meme memes mieux moins nombreux notamment notre nous nouveau nouveaux nouvelle nouvelles parce
+parmi pendant peut peuvent plus plusieurs plutot pour pourquoi premier premiere premieres premiers puis quand quel
+quelle quelles quelque quelques quels quoi sans sera serait seront selon seul seule seulement sont sous souvent
+surtout tandis tant tous tout toute toutes tres trois trop vers voici votre vous veve ainsi afin ceci cependant contre
+deja desormais jamais toujours aient avait avaient auront aura'''.split())
+# Au-delà : même sujet. Mesuré le 21/12/2026 sur les 279 articles des 400 derniers jours :
+# 31 articles de veve.me déjà adaptés sur le site font 0,48 à 0,70 avec leur adaptation ;
+# le plus proche article d'un AUTRE sujet ne dépasse pas 0,39 (46 articles essayés).
+SEUIL_SUJET = 0.43
+
+
+class Ressemblance:
+    """Sujet commun entre deux textes français : cosinus des mots, chaque mot
+    pesant d'autant plus qu'il est rare sur le site (TF-IDF, mots vides retirés).
+    L'ancienne mesure comptait surtout « pour », « dans », « plus » et le nom de
+    la licence : deux articles différents sur Spider-Man montaient à 0,77, plus
+    haut que de vrais doublons (0,64)."""
+    def __init__(self, textes):
+        self.sacs = [(nom, Counter(m for m in mots(t) if m not in MOTS_VIDES)) for nom, t in textes]
+        self.df = Counter(m for _, c in self.sacs for m in c)
+        self.vecteurs = [(nom, self.vecteur(c)) for nom, c in self.sacs]
+
+    def vecteur(self, c):
+        n = len(self.sacs)
+        v = {m: (1 + math.log(k)) * math.log((n + 1) / (self.df[m] + 1)) for m, k in c.items()}
+        norme = math.sqrt(sum(x * x for x in v.values()))
+        return {m: x / norme for m, x in v.items()} if norme else {}
+
+    def plus_proche(self, texte):
+        """(ressemblance de 0 à 1, adresse de l'article le plus proche)."""
+        v = self.vecteur(Counter(m for m in mots(texte) if m not in MOTS_VIDES))
+        return max(((sum(x * w[m] for m, x in v.items() if m in w), nom) for nom, w in self.vecteurs), default=(0.0, ''))
+
+    def ajouter(self, nom, texte):
+        c = Counter(m for m in mots(texte) if m not in MOTS_VIDES)
+        self.sacs.append((nom, c))
+        self.df.update(c.keys())
+        self.vecteurs = [(n, self.vecteur(x)) for n, x in self.sacs]
 
 
 def bardeaux(s, k=5):
@@ -188,6 +225,7 @@ class Traducteur:
         self.moteurs = Counter()
         self.connus = set()  # noms propres de l'article en cours (voir noms())
         self.propres = set()  # mots à majuscule de l'article (noms propres)
+        self.livres_comics = False
         self.jetons = {}
         for i, m in enumerate(sorted(GARDER, key=len, reverse=True)):
             self.jetons[m] = f'Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x'
@@ -226,6 +264,9 @@ class Traducteur:
         anglais où chaque mot prend une majuscule)."""
         # Salons : gardés entiers (sinon « New York » seul est repéré et « Comic Con » se détache)
         self.connus = {n for n in ('New York Comic Con', 'San Diego Comic Con') if any(n in p for p in paras)}
+        # Dans un article sur les comics, « book » veut dire comic (pas dans un article de films ou de romans)
+        tout = ' '.join(paras).lower()
+        self.livres_comics = len(re.findall(r'\bcomics?\b', tout)) >= 3 and not re.search(r'\b(?:bookshops?|bookstores?|novels?|librar(?:y|ies)|cookbooks?)\b', tout)
         # Mots propres : écrits avec une majuscule ailleurs qu'en début de phrase,
         # ou collés à un autre mot à majuscule (« Marco Checchetto »)
         self.propres = set()
@@ -247,9 +288,9 @@ class Traducteur:
                     # « April O'Neil » reste un nom (April n'y est pas un mois)
                     v = DATE_EN.sub(' ', v).strip()
                     v = re.sub(r'(?<=[A-Za-z]{3})\.$', '', v)  # point final de la phrase
-                    v = re.sub(r'^(?:The|A|An)\s+', '', v)  # « The Foot Clan » → nom « Foot Clan » (sinon « the » reste en anglais)
+                    v = re.sub(r'^(?:[Tt]he|[Aa]n?)\s+', '', v)  # « The Foot Clan » → nom « Foot Clan » (sinon « the » reste en anglais)
                     if debut and len(v.split()) >= 3:  # en début de phrase, le 1er mot est souvent un verbe (« Collect »)
-                        v = ' '.join(v.split()[1:])
+                        v = re.sub(r'^the\s+', '', ' '.join(v.split()[1:]))  # « From the Statue of God » → « Statue of God »
                     if len(re.findall(r'\b[A-Z]', v)) >= 2 and not (debut and len(v.split()) == 2 and not APOSTROPHE.search(v)) \
                             and not re.fullmatch(r'(?:On|In|At|The)\s+\w+', v):
                         self.connus.add(v)
@@ -295,6 +336,8 @@ class Traducteur:
         s = texte
         for m, r in REMPLACER.items():
             s = re.sub(rf'\b{m}\b', r, s)
+        if self.livres_comics:  # « the books they make » : des comics, pas des livres
+            s = re.sub(r'(?<!-)(?<!\bart )(?<!\bto )\bbook(s?)\b', r'comic\1', s)  # en minuscules seulement : « The Book of Boba Fett » est un titre
         # Noms propres et titres d'œuvres gardés tels quels (« Comic Holders
         # Series 1 », « Spotlight #1 », « Marvel Studios ») : sinon « Spotlight »
         # devient « Pleins feux ». Repérés sans relecture : au moins deux mots à
@@ -341,6 +384,7 @@ class Traducteur:
     def fin(self, out, ctx):
         noms, fixes, titre, texte = ctx['noms'], ctx['fixes'], ctx['titre'], ctx['texte']
         out = dates_fr(out)  # avant le retour des jetons : « décembre 21 12 h » serait mal lu
+        out = self.articles_fr(out, noms)  # avant le retour des noms : « Into the Spider-Verse » n'est pas touché
         for m, j in self.jetons.items():
             out = re.sub(j, m, out, flags=re.I)
         for k, v in noms.items():
@@ -359,21 +403,71 @@ class Traducteur:
         # élision devant un nom gardé : « du Avengers » → « d'Avengers », « le Iron Man » → « l'Iron Man »
         out = re.sub(r'\b([Dd])(?:e|u) (?=[AEIOUÉ][a-z])', r"\1'", out)
         out = re.sub(r'\b([Ll])(?:e|a) (?=[AEIOUÉ][a-z])', r"\1'", out)
+        out = re.sub(r'\b([Ss]orties numériques) ((?:[A-Z][\w-]+ )+)comics?\b', lambda m: f'{m.group(1)} de comics {m.group(2).strip()}', out)
+        out = COMIC_APRES.sub(r'\1 de comics', out)  # « créateurs comic » → « créateurs de comics »
+        out = re.sub(r'\bde comic\b(?! Con)', 'de comics', out)
+        out = LIVRE_COMIC.sub(lambda m: 'comics' if m.group(1) else 'comic', out)
+        out = re.sub(r'\b([Tt]ous les|[Ll]es|[Dd]es|[Cc]es|[Ss]es|[Vv]os|[Nn]os|[Ll]eurs|[Mm]es) comic\b', r'\1 comics', out)
+        out = re.sub(r'\bsur (\d{1,2} h(?: \d\d)? \(heure)', r'à \1', out)
         out = out.strip()
         if (titre or titre_anglais(texte)) and out:
             out = out[0].upper() + out[1:]
         return out
 
 
+    def articles_fr(self, t, noms):
+        """Google garde souvent « the » devant un nom protégé : « le sourire de the
+        Statue of God ». Mis en français, contracté avec le mot d'avant (« du »,
+        « au », « des »…), genre et nombre pris sur le nom lui-même."""
+        ici = {j.lower(): m for m, j in self.jetons.items()}
+        ici.update({k.lower(): v for k, v in noms.items()})
+
+        def remplacer(m):
+            avant, nom = (m.group(1) or ''), ici.get(m.group(3).lower(), '')
+            if not nom:
+                return m.group(0)
+            tete = re.split(r'\s+of\s+', nom)[0].split()[-1]
+            pluriel = bool(re.search(r'[a-z]{2}s$', tete)) and not re.search(r'(?:ss|us|is|series)$', tete, re.I) or tete.lower().endswith(('men', 'four'))
+            fem = tete.lower() in FEMININS
+            voyelle = bool(re.match(r'[AEIOUÉ]', nom))
+            de, a = {'de', 'du', 'des', "d'"}, {'à', 'au', 'aux'}
+            bas = avant.strip().lower()
+            if pluriel:
+                art, art_de, art_a = 'les ', 'des ', 'aux '
+            elif voyelle:
+                art, art_de, art_a = "l'", "de l'", "à l'"
+            elif fem:
+                art, art_de, art_a = 'la ', 'de la ', 'à la '
+            else:
+                art, art_de, art_a = 'le ', 'du ', 'au '
+            fr = art_de if bas in de else art_a if bas in a else art
+            if bas and bas not in de | a | {'le', 'la', 'les', "l'"}:
+                fr = avant + fr
+            debut = avant[:1] if avant else m.group(2)[:1]
+            return (fr[0].upper() + fr[1:] if debut.isupper() else fr) + m.group(3)
+        # « de la the X » d'abord, puis un seul mot avant ; « The » majuscule isolé : début de phrase seulement
+        t = re.sub(r"\b([Dd]e|[Àà]) (?:la|le|les) (?=the Zq)", r'\1 ', t)
+        return re.sub(r"(?:\b((?:[Dd]e|[Dd]u|[Dd]es|[Àà]|[Aa]ux?|[Ll]es?|[Ll]a) |[Dd]'))?\b(the) (Zq[a-z0-9]+x)", remplacer, t)
+
+
+# Noms anglais au féminin en français (genre de l'article devant un nom gardé)
+FEMININS = {'statue', 'force', 'league', 'society', 'academy', 'team', 'legion', 'army', 'series', 'collection', 'guard',
+            'republic', 'federation', 'alliance', 'hand', 'machine', 'tower', 'family', 'galaxy', 'resistance', 'brotherhood'}
+# Google met « comic » après le nom, comme un adjectif : « artiste comic »
+COMIC_APRES = re.compile(r"\b((?:artiste|cr[ée]at(?:eur|rice)|lect(?:eur|rice)|fan|collectionneu(?:r|se)|auteur|autrice|dessinat(?:eur|rice)|"
+                         r"sc[ée]nariste|[ée]diteur|histoire|r[ée]cit|couverture|s[ée]rie|univers|parodie|organisation|personnage|num[ée]ro|"
+                         r"adaptation|boutique|magasin|passionn[ée]e?|industrie|porte-cartes|maison)s?) comics?\b", re.I)
+LIVRE_COMIC = re.compile(r'\blivre(s?) (?:de )?comics?\b')
 FUSEAUX = {'PT': 'Pacifique', 'PST': 'Pacifique', 'PDT': 'Pacifique', 'ET': 'Est', 'EST': 'Est', 'EDT': 'Est'}
-HEURE_US = re.compile(r'\b(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?\s*\(?(PST|PDT|PT|EST|EDT|ET)\b\)?')
+HEURE_US = re.compile(r'\b(?:(?:[Aa]t|[Oo]n)\s+)?(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?\s*(?:\((PST|PDT|PT|EST|EDT|ET)\)|(PST|PDT|PT|EST|EDT|ET)\b)')
 
 
 def heure_fr(m):
+    a = 'à ' if m.group(0)[:1].lower() in ('a', 'o') else ''  # « at 12 PM PT » : Google rendait « sur 12 h »
     h = int(m.group(1)) % 12 + (12 if m.group(3).lower() == 'p' else 0)
     mn = f' {m.group(2)}' if m.group(2) and m.group(2) != '00' else ''
-    f = FUSEAUX[m.group(4)]
-    return f'{h} h{mn} (heure ' + ('du Pacifique' if f == 'Pacifique' else "de l'Est américain") + ')'
+    f = FUSEAUX[m.group(4) or m.group(5)]
+    return f'{a}{h} h{mn} (heure ' + ('du Pacifique' if f == 'Pacifique' else "de l'Est américain") + ')'
 
 
 def titre_anglais(p):
@@ -445,6 +539,24 @@ def recoller(paras):
     return out
 
 
+def ligne_de_titre(p, connus=()):
+    """Ligne qui n'est qu'un titre d'œuvre : numéro (« Thor #804 », « Vol. 1 »)
+    ou noms propres seuls. Une phrase (ponctuation finale, verbe) n'en est pas une."""
+    p = p.strip()
+    if not p or len(p) > 110 or re.search(r'[.!?…]$', p):
+        return False
+    if re.search(r'(?:#|\bVol\.?\s*)\d+(?:\s*\([^)]*\))?$', p):
+        # Tout en majuscules sauf petits mots de liaison : « Browse Thor and find #1 » n'est pas un titre
+        return all(w[0].isupper() or w[0].isdigit() or w in LIAISONS for w in re.findall(r"[A-Za-z0-9][\w'’\-]*", p))
+    reste = p
+    for n in sorted(connus, key=len, reverse=True):
+        reste = reste.replace(n, ' ')
+    return reste != p and not re.search(r'[A-Za-z]{2,}', reste)
+
+
+LIAISONS = {'of', 'the', 'and', 'vs', 'v', 'x', 'a', 'an', 'in', 'on', 'to', 'for', 'from', 'at', 'by', 'with', 's', 'de'}
+
+
 def traduire_article(src, trad):
     paras = recoller([p.strip() for p in re.split(r'\n+', src['content']) if p.strip()])
     if paras and paras[0].strip().lower().rstrip('.') == src['title'].strip().lower().rstrip('.'):
@@ -454,10 +566,12 @@ def traduire_article(src, trad):
     fr, titre = tout[:-1], tout[-1].rstrip('.')
     # Qualité : pas trop courte, pas restée en anglais
     l_en, l_fr = sum(map(len, paras)), sum(map(len, fr))
-    identiques = sum(1 for a, b in zip(paras, fr) if a.strip().lower() == b.strip().lower() and len(a) > 30)
+    # Les lignes faites d'un titre gardé (« Supernatural Special: Dean Winchester #3 ») sont normales
+    textes = [(a, b) for a, b in zip(paras, fr) if not ligne_de_titre(a, trad.connus)]
+    identiques = sum(1 for a, b in textes if a.strip().lower() == b.strip().lower() and len(a) > 30)
     if l_en < 300 or l_fr < 0.75 * l_en or l_fr > 2.0 * l_en:
         return None, f'longueur suspecte ({l_en} → {l_fr} caractères)'
-    if identiques > max(1, len(paras) // 5):
+    if identiques > max(1, len(textes) // 5):
         return None, f'{identiques} paragraphes restés en anglais'
     if not titre or titre.lower() == src['title'].strip().lower():
         return None, 'titre non traduit'
@@ -545,9 +659,9 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
     textes_site = ' '.join(str(r.get('contenu_html', '')) for r in site).lower()
     adresses = {r.get('adresse', '') for r in site + reserve}
     par_url = {norm(s.get('url')): s for s in source}
-    bardeaux_trad = [bardeaux(par_url[u]['content']) for u in deja if u in par_url]
-    recents = [mots(r.get('contenu_html', '')) for r in site + reserve
-               if str(r.get('date_publication', ''))[:10] >= (maintenant - dt.timedelta(days=400)).date().isoformat()]
+    bardeaux_trad = [(u, bardeaux(par_url[u]['content'])) for u in deja if u in par_url]
+    recents = Ressemblance([(r.get('adresse', ''), r.get('contenu_html', '')) for r in site + reserve
+                            if str(r.get('date_publication', ''))[:10] >= (maintenant - dt.timedelta(days=400)).date().isoformat()])
 
     # 3. Candidats : nouveaux, jamais traduits, ni cités sur le site
     cands = []
@@ -571,8 +685,9 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
             if len(nouveaux) >= maxi:
                 break
             b = bardeaux(s['content'])
-            if any(jaccard(b, x) > 0.6 for x in bardeaux_trad):
-                note(f'  écarté (même texte qu\'un article déjà traduit) : {s["url"]}')
+            commun, jumeau = max(((jaccard(b, x), u) for u, x in bardeaux_trad), default=(0.0, ''))
+            if commun > 0.6:
+                note(f'  écarté (même texte anglais à {commun:.0%}, {len(s["content"])} caractères, que {jumeau}, déjà traduit) : {s["url"]}')
                 continue
             # Un moteur en panne sur UN article n'arrête plus les autres (panne du
             # 18 au 21/12/2026 : Argos cassé, 10 articles bloqués).
@@ -585,10 +700,10 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
             if not res:
                 note(f'  écarté ({pourquoi}) : {s["url"]}')
                 continue
-            m = mots(' '.join(res['paras']))
-            proche = max((cosinus(m, x) for x in recents), default=0)
-            if proche > 0.6:
-                note(f'  écarté (sujet déjà traité sur le site, ressemblance {proche:.2f}) : {s["url"]}')
+            texte_fr = ' '.join(res['paras'])
+            proche, voisin = recents.plus_proche(texte_fr)
+            if proche > SEUIL_SUJET:
+                note(f'  écarté (sujet déjà traité, ressemblance {proche:.2f} avec {voisin}) : {s["url"]}')
                 continue
             adresse = slugifier(res['titre'], adresses)
             adresses.add(adresse)
@@ -598,9 +713,9 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
             ligne.update(ch)
             ligne.update({'adresse': adresse, 'canonique': 'https://vevefrance.fr' + adresse, 'date_publication': quand})
             nouveaux.append(ligne)
-            bardeaux_trad.append(b)
-            recents.append(m)
-            note(f'  traduit : {s["url"]} → {adresse} ({len(corps)} caractères)')
+            bardeaux_trad.append((s['url'], b))
+            recents.ajouter(adresse, texte_fr)
+            note(f'  traduit : {s["url"]} → {adresse} ({len(corps)} caractères ; plus proche : {proche:.2f} {voisin})')
 
     # 4. Retraduction des articles déjà publiés (TRADUCTION_REFAIRE = AAAA-MM-JJ :
     #    ceux modifiés avant cette date). Même adresse, même date de publication :
