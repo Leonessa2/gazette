@@ -113,8 +113,9 @@ surtout tandis tant tous tout toute toutes tres trois trop vers voici votre vous
 deja desormais jamais toujours aient avait avaient auront aura'''.split())
 # Au-delà : même sujet. Mesuré le 21/12/2026 sur les 279 articles des 400 derniers jours :
 # 31 articles de veve.me déjà adaptés sur le site font 0,48 à 0,70 avec leur adaptation ;
-# le plus proche article d'un AUTRE sujet ne dépasse pas 0,39 (46 articles essayés).
-SEUIL_SUJET = 0.43
+# le plus proche article d'un AUTRE sujet ne dépasse pas 0,39 (46 articles essayés, Argos).
+# Avec Google (essai n° 90), deux œuvres différentes du même artiste montent à 0,44 : 0,46.
+SEUIL_SUJET = 0.46
 
 
 class Ressemblance:
