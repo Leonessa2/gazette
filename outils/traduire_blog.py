@@ -224,7 +224,8 @@ class Traducteur:
         """Noms propres de l'article : suites de mots à majuscule trouvées dans
         les vrais paragraphes (écrits en minuscules, contrairement aux titres
         anglais où chaque mot prend une majuscule)."""
-        self.connus = set()
+        # Salons : gardés entiers (sinon « New York » seul est repéré et « Comic Con » se détache)
+        self.connus = {n for n in ('New York Comic Con', 'San Diego Comic Con') if any(n in p for p in paras)}
         # Mots propres : écrits avec une majuscule ailleurs qu'en début de phrase,
         # ou collés à un autre mot à majuscule (« Marco Checchetto »)
         self.propres = set()
@@ -298,6 +299,8 @@ class Traducteur:
         # Series 1 », « Spotlight #1 », « Marvel Studios ») : sinon « Spotlight »
         # devient « Pleins feux ». Repérés sans relecture : au moins deux mots à
         # majuscule qui se suivent, ou un mot suivi d'un numéro (#1, 2026).
+        # « drop » verbe (« to drop the Axis asteroid ») n'est pas un drop VeVe
+        s = re.sub(r'\b(to|and|then|will|would) drops? (?=(?:the|a|an|his|her|its|their)\b)', r'\1 throw down ', s)
         noms = {}
         def garder(m):
             k = f'Zqn{len(noms):02d}x'
