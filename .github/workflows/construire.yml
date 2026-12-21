@@ -347,6 +347,7 @@ jobs:
           HOTE: ${{ vars.VPS_HOTE }}
           PORT: ${{ vars.VPS_PORT || '22' }}
         run: |
+          [ "$RELANCE" = 0 ] && PORT=9
           for essai in 1 2 3; do
             if timeout 15 bash -c 'exec 3<>"/dev/tcp/$HOTE/$PORT"' 2>/dev/null; then
               echo "Le serveur répond (essai $essai)."; exit 0
