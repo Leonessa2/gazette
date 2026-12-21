@@ -78,6 +78,10 @@ on:
         description: "Vrai site : adresse(s) de vérification (laisser par défaut sauf plan de bascule)"
         type: string
         default: "https://vevefrance.fr"
+      relance:
+        description: "Rempli par la relance automatique, laisser 0"
+        type: string
+        default: "0"
   # Reconstruction automatique du VRAI SITE chaque nuit (accord de Preda du
   # 29/11) : 3 h 17 à Paris (02:17 UTC), après la publication du Scrapeur de
   # la veille. Allumée seulement si la variable RECONSTRUCTION_AUTO = oui.
@@ -98,8 +102,11 @@ jobs:
     if: github.event_name != 'schedule' || vars.RECONSTRUCTION_AUTO == 'oui'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      relancer: ${{ steps.serveur.outputs.relancer }}
     env:
       SITE: vevefrance
+      RELANCE: ${{ inputs.relance || '0' }}
       # Choix de l'exécution : cases cochées à la main ; la nuit, toujours
       # contenu = sheet, vrai site, sans essai, vérifié sur vevefrance.fr.
       NUIT: ${{ github.event_name == 'schedule' }}
@@ -329,24 +336,27 @@ jobs:
           python3 outils/indexnow.py liste
 
       # ------------------------------------------ le serveur répond-il ?
-      # Le 18/12/2026, l'envoi est tombé sur « port 22: Connection timed out ».
-      # On attend jusqu'à 6 minutes que le port réponde ; ensuite l'envoi décide
-      # (jamais bloquant ici).
-      - name: Attendre que le serveur réponde
+      # Environ une fois sur quinze, le serveur ne répond pas à l'adresse de la
+      # machine GitHub du passage (« port 22: Connection timed out »), et attendre
+      # n'y change rien (21/12/2026 : 6 minutes, en vain). Le passage s'arrête donc
+      # ici et le job « relancer » recommence sur une autre machine, 3 fois au plus.
+      - name: Le serveur répond-il à cette machine ?
+        id: serveur
         if: (env.ESSAI_ENVOI == 'true' || env.VRAI == 'true') && vars.ENVOI_VPS == 'oui'
-        continue-on-error: true
         env:
           HOTE: ${{ vars.VPS_HOTE }}
           PORT: ${{ vars.VPS_PORT || '22' }}
         run: |
-          for essai in $(seq 1 9); do
+          for essai in 1 2 3; do
             if timeout 15 bash -c 'exec 3<>"/dev/tcp/$HOTE/$PORT"' 2>/dev/null; then
               echo "Le serveur répond (essai $essai)."; exit 0
             fi
             echo "Essai $essai : pas de réponse."
-            sleep 25
+            sleep 5
           done
-          echo "::warning title=Serveur muet::aucune réponse après 9 essais ; l'envoi va être tenté quand même."
+          [ "$RELANCE" -lt 3 ] && echo "relancer=oui" >> "$GITHUB_OUTPUT"
+          echo "::error title=Serveur muet::pas de réponse à cette machine GitHub (relance n° $RELANCE)."
+          exit 1
 
       # ------------------------------------------------------ envoi (essai)
       - name: Envoyer sur l'ESSAI (essai.vevefrance.fr)
@@ -404,7 +414,7 @@ jobs:
             | curl -fsS -m 20 -H "Content-Type: application/json" -d @- "$ALERTE" >/dev/null && echo "Alerte envoyée."
 
       - name: Prévenir Olympe en cas d'échec
-        if: failure() && (env.NUIT == 'true' || env.VRAI == 'true')
+        if: failure() && (env.NUIT == 'true' || env.VRAI == 'true') && steps.serveur.outputs.relancer != 'oui'
         env:
           ALERTE: ${{ secrets.ALERTE_DISCORD }}
           LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -414,3 +424,25 @@ jobs:
           MSG="⚠️ VeVe France : la reconstruction $QUAND de vevefrance.fr a échoué. Le site garde la version précédente (rien n'est cassé). Détail : $LIEN"
           python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1], "allowed_mentions": {"parse": []}}))' "$MSG" \
             | curl -fsS -m 20 -H "Content-Type: application/json" -d @- "$ALERTE" >/dev/null && echo "Alerte envoyée."
+
+  # Serveur muet pour la machine du passage : même construction, autre machine.
+  relancer:
+    needs: construire
+    if: always() && needs.construire.result == 'failure' && needs.construire.outputs.relancer == 'oui'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CONTENU: ${{ inputs.contenu || 'sheet' }}
+      ESSAI: ${{ github.event_name != 'schedule' && inputs.envoyer_essai }}
+      VRAI: ${{ github.event_name == 'schedule' || inputs.vrai_site }}
+      VERIFIER_A: ${{ inputs.verifier_a || 'https://vevefrance.fr' }}
+      RELANCE: ${{ inputs.relance || '0' }}
+    steps:
+      - name: Relancer sur une autre machine
+        run: |
+          gh workflow run construire.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f contenu="$CONTENU" -f envoyer_essai="$ESSAI" -f vrai_site="$VRAI" \
+            -f verifier_a="$VERIFIER_A" -f relance="$((RELANCE + 1))"
+          echo "Relance n° $((RELANCE + 1)) demandée."
