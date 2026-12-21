@@ -51,7 +51,8 @@ RUBRIQUE = {'comics': 'comics', 'collectibles': 'collectible', 'artworks': 'artw
 # Mots du métier : gardés tels quels (sinon « drop » devient « chute »)
 GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Proof', 'drops', 'drop', 'floor',
           'showroom', 'showrooms', 'collectibles', 'collectible', 'comics', 'comic', 'OMI', 'VeVe', 'ECOMI',
-          'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box',
+          'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box', 'Ashcans', 'Ashcan',
+          'New York Comic Con', 'Comic Con',
           # Titres d'œuvres et franchises : jamais traduits (« New Avengers » ≠ « Nouveaux Vengeurs »)
           'Avengers: Doomsday', 'New Avengers', 'Avengers', 'X-Men', 'Spider-Man', 'Captain America', 'Iron Man',
           'Fantastic Four', 'Guardians of the Galaxy', 'Star Wars', 'Star Trek', 'Moon Knight', 'Black Panther',
@@ -62,7 +63,7 @@ GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Pro
           # titres d'œuvres abrégés (« …connecting the 2019 film to Doomsday »)
           'Doomsday', 'Endgame', 'Infinity War', 'Secret Wars', 'Civil War', 'Age of Ultron', 'Thunderbolts',
           'Multiverse of Madness', 'No Way Home', 'Far From Home', 'Wakanda Forever', 'Ragnarok', 'Love and Thunder']
-REMPLACER = {'figures': 'figurines', 'figure': 'figurine', 'gems': 'gemmes'}
+REMPLACER = {'comic books': 'comics', 'comic book': 'comic', 'figures': 'figurines', 'figure': 'figurine', 'gems': 'gemmes'}
 # Expressions fixes : anglais → français imposé (la traduction automatique les rate)
 FIXES = {'comic covers': 'couvertures de comics', 'comic cover': 'couverture de comic',
          'wallet': 'portefeuille', 'marketplace': 'marché', 'Market': 'Market', 'Store': 'boutique',
@@ -233,8 +234,10 @@ class Traducteur:
                 apres = p[m.end():m.end() + 2]
                 if (avant and not re.search(r'[.!?:"“(]$', avant)) or re.match(r'\s[A-Z]', apres) or re.search(r'[A-Z][\w\-]*$', avant):
                     self.propres.add(m.group(0))
-        for p in paras:
-            if len(p) > 120:
+        for long_ in paras:
+            # Phrase par phrase : sinon « The Addiction. They » devenait un nom propre
+            # (« They l'a terminé »). « Dr. », « Jr. », « St. » ne coupent pas.
+            for p in (re.split(r'(?<=[A-Za-z]{3}\.)\s+(?=[A-Z])', long_) if len(long_) > 120 else []):
                 for m in NOMS.finditer(p):
                     mots_ = m.group(0).split()
                     debut = m.start() == 0 or re.search(r'[.!?:]\s*$', p[:m.start()])
@@ -242,6 +245,7 @@ class Traducteur:
                     # Dates anglaises retirées (« On November 20 », « December 18, 2026 ») ;
                     # « April O'Neil » reste un nom (April n'y est pas un mois)
                     v = DATE_EN.sub(' ', v).strip()
+                    v = re.sub(r'(?<=[A-Za-z]{3})\.$', '', v)  # point final de la phrase
                     v = re.sub(r'^(?:The|A|An)\s+', '', v)  # « The Foot Clan » → nom « Foot Clan » (sinon « the » reste en anglais)
                     if debut and len(v.split()) >= 3:  # en début de phrase, le 1er mot est souvent un verbe (« Collect »)
                         v = ' '.join(v.split()[1:])
@@ -305,6 +309,8 @@ class Traducteur:
             k = f'Zqn{len(noms):02d}x'
             noms[k] = v
             return k
+        # Heures américaines : « 12 PM PT » → « 12 h (heure du Pacifique) »
+        s = HEURE_US.sub(lambda m: garder_txt(heure_fr(m)), s)
         for n in sorted(self.connus, key=len, reverse=True):
             s = s.replace(n, garder_txt(n))
         s = re.sub(r"\b[A-Z][\w\-]*\s+#\d+", lambda m: garder(m), s)
@@ -331,6 +337,7 @@ class Traducteur:
 
     def fin(self, out, ctx):
         noms, fixes, titre, texte = ctx['noms'], ctx['fixes'], ctx['titre'], ctx['texte']
+        out = dates_fr(out)  # avant le retour des jetons : « décembre 21 12 h » serait mal lu
         for m, j in self.jetons.items():
             out = re.sub(j, m, out, flags=re.I)
         for k, v in noms.items():
@@ -349,10 +356,21 @@ class Traducteur:
         # élision devant un nom gardé : « du Avengers » → « d'Avengers », « le Iron Man » → « l'Iron Man »
         out = re.sub(r'\b([Dd])(?:e|u) (?=[AEIOUÉ][a-z])', r"\1'", out)
         out = re.sub(r'\b([Ll])(?:e|a) (?=[AEIOUÉ][a-z])', r"\1'", out)
-        out = dates_fr(out.strip())
+        out = out.strip()
         if (titre or titre_anglais(texte)) and out:
             out = out[0].upper() + out[1:]
         return out
+
+
+FUSEAUX = {'PT': 'Pacifique', 'PST': 'Pacifique', 'PDT': 'Pacifique', 'ET': 'Est', 'EST': 'Est', 'EDT': 'Est'}
+HEURE_US = re.compile(r'\b(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?\s*\(?(PST|PDT|PT|EST|EDT|ET)\b\)?')
+
+
+def heure_fr(m):
+    h = int(m.group(1)) % 12 + (12 if m.group(3).lower() == 'p' else 0)
+    mn = f' {m.group(2)}' if m.group(2) and m.group(2) != '00' else ''
+    f = FUSEAUX[m.group(4)]
+    return f'{h} h{mn} (heure ' + ('du Pacifique' if f == 'Pacifique' else "de l'Est américain") + ')'
 
 
 def titre_anglais(p):
