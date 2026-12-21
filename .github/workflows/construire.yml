@@ -158,7 +158,8 @@ jobs:
             ~/.cache/pip
             ~/.local/share/argos-translate
             ~/.local/cache/argos-translate
-          key: argos-1.11.0-en-fr
+          key: argos-1.11.0-en-fr-${{ hashFiles('outils/argos-versions.txt') }}
+          restore-keys: argos-1.11.0-en-fr
 
       - name: Traduire les nouveaux articles du blog VeVe (facultatif)
         id: traduction
@@ -181,7 +182,9 @@ jobs:
           # sur l'essai, les articles servent à cette construction seulement.
           TRADUCTION_ECRIRE: ${{ env.VRAI == 'true' && 'oui' || 'non' }}
         run: |
-          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu argostranslate==1.11.0 \
+          # Toutes les versions sont fixées : le 17/12/2026, torch 2.16 a cassé Argos
+          # sans que rien ne change ici.
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r outils/argos-versions.txt \
             || echo "::warning title=Traduction du blog::installation d'Argos Translate impossible."
           python outils/traduire_blog.py
 
@@ -325,6 +328,26 @@ jobs:
           python3 outils/indexnow.py cle
           python3 outils/indexnow.py liste
 
+      # ------------------------------------------ le serveur répond-il ?
+      # Le 18/12/2026, l'envoi est tombé sur « port 22: Connection timed out ».
+      # On attend jusqu'à 6 minutes que le port réponde ; ensuite l'envoi décide
+      # (jamais bloquant ici).
+      - name: Attendre que le serveur réponde
+        if: (env.ESSAI_ENVOI == 'true' || env.VRAI == 'true') && vars.ENVOI_VPS == 'oui'
+        continue-on-error: true
+        env:
+          HOTE: ${{ vars.VPS_HOTE }}
+          PORT: ${{ vars.VPS_PORT || '22' }}
+        run: |
+          for essai in $(seq 1 9); do
+            if timeout 15 bash -c 'exec 3<>"/dev/tcp/$HOTE/$PORT"' 2>/dev/null; then
+              echo "Le serveur répond (essai $essai)."; exit 0
+            fi
+            echo "Essai $essai : pas de réponse."
+            sleep 25
+          done
+          echo "::warning title=Serveur muet::aucune réponse après 9 essais ; l'envoi va être tenté quand même."
+
       # ------------------------------------------------------ envoi (essai)
       - name: Envoyer sur l'ESSAI (essai.vevefrance.fr)
         if: env.ESSAI_ENVOI == 'true' && vars.ENVOI_VPS == 'oui'
@@ -373,9 +396,10 @@ jobs:
         env:
           ALERTE: ${{ secrets.ALERTE_DISCORD }}
           LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BILAN: ${{ steps.traduction.outputs.bilan }}
         run: |
           [ -n "$ALERTE" ] || exit 0
-          MSG="⚠️ VeVe France : la traduction automatique du blog a échoué cette fois. Rien de nouveau n'est publié, le site et les articles déjà traduits sont intacts. Détail : $LIEN"
+          MSG="⚠️ VeVe France : la traduction automatique du blog a eu un problème. ${BILAN:-Rien de nouveau n'est publié.} Le site et les articles déjà traduits sont intacts. Détail : $LIEN"
           python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1], "allowed_mentions": {"parse": []}}))' "$MSG" \
             | curl -fsS -m 20 -H "Content-Type: application/json" -d @- "$ALERTE" >/dev/null && echo "Alerte envoyée."
 

@@ -17,7 +17,8 @@
 #   site ; texte anglais presque identique à un article déjà traduit (copie
 #   Medium/ECOMI) ; texte français trop proche d'un article du site.
 # - Contrôle de qualité : traduction trop courte ou restée en anglais = article
-#   écarté (rien n'est publié), jamais d'arrêt de la construction.
+#   écarté (rien n'est publié), jamais d'arrêt de la construction. Moteur en
+#   panne sur un article : lui seul est reporté au passage suivant.
 # - Réserve : onglet « Traductions » du Sheet privé de VeVe France (mêmes
 #   colonnes que « Articles »), écrit seulement si TRADUCTION_ECRIRE = oui.
 #   Les onglets Articles et Rubriques ne sont jamais modifiés.
@@ -542,6 +543,7 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
     note(f'Nouveaux articles à traduire (depuis le {depuis}) : {len(cands)} ; ce passage : {min(len(cands), maxi)} au plus.')
 
     nouveaux, trad = [], None
+    reportes = 0  # articles dont la traduction a planté : retentés au passage suivant
     if cands:
         trad = Traducteur(google)
         for d, s in cands:
@@ -551,7 +553,14 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
             if any(jaccard(b, x) > 0.6 for x in bardeaux_trad):
                 note(f'  écarté (même texte qu\'un article déjà traduit) : {s["url"]}')
                 continue
-            res, pourquoi = traduire_article(s, trad)
+            # Un moteur en panne sur UN article n'arrête plus les autres (panne du
+            # 18 au 21/12/2026 : Argos cassé, 10 articles bloqués).
+            try:
+                res, pourquoi = traduire_article(s, trad)
+            except Exception as e:
+                reportes += 1
+                note(f'  reporté au prochain passage ({type(e).__name__} : {str(e)[:200]}) : {s["url"]}')
+                continue
             if not res:
                 note(f'  écarté ({pourquoi}) : {s["url"]}')
                 continue
@@ -612,7 +621,7 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
         note(f'{len(nouveaux)} article(s) ajouté(s) à l\'onglet « {ONGLET_RESERVE} ».')
     elif nouveaux:
         note('TRADUCTION_ECRIRE ≠ oui : rien d\'écrit dans le Sheet (essai), articles gardés pour cette construction seulement.')
-    return nouveaux, ws_res
+    return nouveaux, ws_res, reportes
 
 
 def main():
@@ -632,7 +641,7 @@ def main():
     if refaire and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', refaire):
         note('TRADUCTION_REFAIRE ignorée (attendu : AAAA-MM-JJ)')
         refaire = ''
-    reserve, ws_res, nouveaux, erreur, google = [], None, [], None, None
+    reserve, ws_res, nouveaux, erreur, google, reportes = [], None, [], None, None, 0
     if a.source:
         site = json.load(open(a.articles, encoding='utf-8'))
         site = site['records'] if isinstance(site, dict) else site
@@ -646,7 +655,7 @@ def main():
         if ws_res is not None:
             reserve = lignes(ws_res)[1]
     try:
-        nouveaux, ws_res = traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant, google, refaire)
+        nouveaux, ws_res, reportes = traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, maintenant, google, refaire)
     except Exception as e:  # jamais d'arrêt de la construction pour la traduction
         erreur = e
         note(f'::warning title=Traduction du blog::{type(e).__name__} : {e}. Rien de nouveau publié ce passage ; les articles déjà traduits restent.')
@@ -659,7 +668,15 @@ def main():
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
     json.dump({'tab': ONGLET_RESERVE, 'count': len(tous), 'records': tous}, open(SORTIE, 'w', encoding='utf-8'), ensure_ascii=False)
     note(f'{SORTIE} : {len(tous)} article(s) traduit(s) au total.')
-    if erreur is not None:
+    if erreur is not None or reportes:
+        # Repris dans l'alerte Olympe (nombres seulement, jamais de texte d'erreur)
+        bilan = (f'{len(nouveaux)} article(s) publié(s), {reportes} reporté(s) au prochain passage.' if erreur is None
+                 else "Rien de nouveau n'est publié.")
+        if reportes:
+            note(f'::warning title=Traduction du blog::{bilan}')
+        if os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+                f.write(f'bilan={bilan}\n')
         sys.exit(3)  # signalé (alerte Olympe), la construction continue
 
 
