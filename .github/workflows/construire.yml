@@ -78,6 +78,10 @@ on:
         description: "Vrai site : adresse(s) de vérification (laisser par défaut sauf plan de bascule)"
         type: string
         default: "https://vevefrance.fr"
+      refaire:
+        description: "Articles du blog à retraduire (fin d'adresse, séparés par des virgules) ; vide = aucun"
+        type: string
+        default: ""
       relance:
         description: "Rempli par la relance automatique, laisser 0"
         type: string
@@ -185,6 +189,7 @@ jobs:
           # AAAA-MM-JJ : retraduit les articles déjà publiés modifiés avant
           # cette date (même adresse), une seule fois.
           TRADUCTION_REFAIRE: ${{ vars.TRADUCTION_REFAIRE }}
+          TRADUCTION_REFAIRE_ARTICLES: ${{ inputs.refaire }}
           # Écrit dans l'onglet « Traductions » seulement pour le vrai site ;
           # sur l'essai, les articles servent à cette construction seulement.
           TRADUCTION_ECRIRE: ${{ env.VRAI == 'true' && 'oui' || 'non' }}

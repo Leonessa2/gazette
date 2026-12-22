@@ -414,6 +414,8 @@ class Traducteur:
         out = COMIC_APRES.sub(r'\1 de comics', out)  # « créateurs comic » → « créateurs de comics »
         out = re.sub(r'\bde comic\b(?! Con)', 'de comics', out)
         out = re.sub(r'\bjeux comics?\b', 'comics', out)  # Google : « les jeux comics numériques qui arriveront »
+        if re.search(r'\btrailers?\b', texte, re.I):  # Google : « la nouvelle remorque Spider-Verse 3 »
+            out = re.sub(r'\b([Rr])emorque(s?)\b', lambda m: ('Bande' if m.group(1) == 'R' else 'bande') + m.group(2) + '-annonce' + m.group(2), out)
         # « comics » gardé tel quel arrive sans article : « qui a changé comics », « que comics pouvait »
         out = re.sub(r'\bchez comics\b', 'dans les comics', out)
         out = re.sub(r"\b([Qq]ue|[Dd]ans|[Pp]our|[Ss]ur|[Aa]vec|[Pp]ar|(?:a|ont|avait|avaient|avoir|ayant) [a-zàâçéèêëîïôûù]+(?:é|i|u|is|it)) comics\b(?! (?:Con|Holders)\b)", r'\1 les comics', out)
@@ -744,7 +746,13 @@ def traduire_nouveaux(a, site, tete, reserve, ws_res, depuis, maxi, ecrire, main
         for i, r in enumerate(reserve):
             if len(refaits) >= max(maxi, 10):
                 break
-            if r.get('source') != 'traduction_auto' or str(r.get('date_modification', ''))[:10] >= refaire:
+            if r.get('source') != 'traduction_auto':
+                continue
+            # refaire = une date (tous les articles modifiés avant) ou une liste d'adresses (ceux-là seulement)
+            if isinstance(refaire, set):
+                if str(r.get('adresse', '')).strip('/').split('/')[-1] not in refaire:
+                    continue
+            elif str(r.get('date_modification', ''))[:10] >= refaire:
                 continue
             s = par_url.get(norm(r.get('lien_original')))
             if not s:
@@ -795,6 +803,9 @@ def main():
     if refaire and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', refaire):
         note('TRADUCTION_REFAIRE ignorée (attendu : AAAA-MM-JJ)')
         refaire = ''
+    # Champ « refaire » d'un lancement à la main : seulement ces articles, une fois
+    cibles = {x.strip().strip('/').split('/')[-1] for x in os.environ.get('TRADUCTION_REFAIRE_ARTICLES', '').split(',') if x.strip()}
+    refaire = cibles or refaire
     reserve, ws_res, nouveaux, erreur, google, reportes = [], None, [], None, None, 0
     if a.source:
         site = json.load(open(a.articles, encoding='utf-8'))
