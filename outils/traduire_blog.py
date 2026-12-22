@@ -85,6 +85,7 @@ def sans_accents(s):
     # « œ » et « æ » ne sont pas des lettres accentuées : sans ceci, « œuvres » devenait « uvres »
     for a, b in (('œ', 'oe'), ('Œ', 'Oe'), ('æ', 'ae'), ('Æ', 'Ae')):
         s = s.replace(a, b)
+    s = re.sub(r'[\u2010-\u2015]', '-', s)  # « 1957–2026 » devenait « 19572026 » dans l'adresse
     return unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode()
 
 
@@ -348,6 +349,8 @@ class Traducteur:
         # majuscule qui se suivent, ou un mot suivi d'un numéro (#1, 2026).
         # « drop » verbe (« to drop the Axis asteroid ») n'est pas un drop VeVe
         s = re.sub(r'\b(to|and|then|will|would) drops? (?=(?:the|a|an|his|her|its|their)\b)', r'\1 throw down ', s)
+        s = re.sub(r'\bdrops (?=(?:his|her|its|their)\b)', 'lowers ', s)  # « drops its head »
+        s = re.sub(r'\b([Ii]t|[Tt]hey) drops?\b(?= (?:on|at|this|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b)', r'\1 will arrive', s)
         noms = {}
         def garder(m):
             k = f'Zqn{len(noms):02d}x'
@@ -411,6 +414,10 @@ class Traducteur:
         out = COMIC_APRES.sub(r'\1 de comics', out)  # « créateurs comic » → « créateurs de comics »
         out = re.sub(r'\bde comic\b(?! Con)', 'de comics', out)
         out = re.sub(r'\bjeux comics?\b', 'comics', out)  # Google : « les jeux comics numériques qui arriveront »
+        # « comics » gardé tel quel arrive sans article : « qui a changé comics », « que comics pouvait »
+        out = re.sub(r'\bchez comics\b', 'dans les comics', out)
+        out = re.sub(r"\b([Qq]ue|[Dd]ans|[Pp]our|[Ss]ur|[Aa]vec|[Pp]ar|(?:a|ont|avait|avaient|avoir|ayant) [a-zàâçéèêëîïôûù]+(?:é|i|u|is|it)) comics\b(?! (?:Con|Holders)\b)", r'\1 les comics', out)
+        out = re.sub(r'\bnumériques? comics\b', 'comics numériques', out)
         out = LIVRE_COMIC.sub(lambda m: 'comics' if m.group(1) else 'comic', out)
         out = re.sub(r'\b([Tt]ous les|[Ll]es|[Dd]es|[Cc]es|[Ss]es|[Vv]os|[Nn]os|[Ll]eurs|[Mm]es) comic\b', r'\1 comics', out)
         out = re.sub(r'\bsur (\d{1,2} h(?: \d\d)? \(heure)', r'à \1', out)
