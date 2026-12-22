@@ -49,7 +49,7 @@ ROBOTS = 'follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview
 # Rubriques de veve.me → rubriques du site
 RUBRIQUE = {'comics': 'comics', 'collectibles': 'collectible', 'artworks': 'artwork', 'ecomi': 'omi'}
 # Mots du métier : gardés tels quels (sinon « drop » devient « chute »)
-GARDER = ['Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Proof', 'drops', 'drop', 'floor',
+GARDER = ['Chasers', 'Chaser', 'Secret Rare', 'Ultra Rare', 'Uncommon', 'Common', 'Rare', 'Artist Proof', 'drops', 'drop', 'floor',
           'showroom', 'showrooms', 'collectibles', 'collectible', 'comics', 'comic', 'OMI', 'VeVe', 'ECOMI',
           'mint', 'mints', 'burn', 'burns', 'StackR', 'CollectChain', 'Blind Bag', 'Blind Bags', 'Mystery Box', 'Ashcans', 'Ashcan',
           'New York Comic Con', 'Comic Con',
@@ -231,6 +231,7 @@ class Traducteur:
         self.connus = set()  # noms propres de l'article en cours (voir noms())
         self.propres = set()  # mots à majuscule de l'article (noms propres)
         self.livres_comics = False
+        self.seuls = set()
         self.jetons = {}
         for i, m in enumerate(sorted(GARDER, key=len, reverse=True)):
             self.jetons[m] = f'Zq{chr(97 + i // 26)}{chr(97 + i % 26)}x'
@@ -281,6 +282,10 @@ class Traducteur:
                 apres = p[m.end():m.end() + 2]
                 if (avant and not re.search(r'[.!?:"“(]$', avant)) or re.match(r'\s[A-Z]', apres) or re.search(r'[A-Z][\w\-]*$', avant):
                     self.propres.add(m.group(0))
+        # Noms écrits avec une majuscule au milieu d'une vraie phrase (« Bandy, Buta, Pearlic or Shade ») :
+        # seuls sur leur ligne, ils restent tels quels (« Bandy » devenait « Échanger »)
+        self.seuls = {m.group(1) for p in paras if len(p) > 80 and not titre_anglais(p)
+                      for m in re.finditer(r"(?<=[a-z,] )([A-Z][a-z]{2,})\b(?! [A-Z])", p) if not MOIS_JOURS.fullmatch(m.group(1))}
         for long_ in paras:
             # Phrase par phrase : sinon « The Addiction. They » devenait un nom propre
             # (« They l'a terminé »). « Dr. », « Jr. », « St. » ne coupent pas.
@@ -339,6 +344,13 @@ class Traducteur:
         Google, qui comprend mieux l'anglais tel quel (majuscules des titres,
         possessifs « Captain America's Son », mots courants comme « trailer »)."""
         s = texte
+        if not titre and s.strip() in self.seuls:
+            return s.strip(), None
+        if not titre and s.strip().lower() in LIGNES:
+            return LIGNES[s.strip().lower()], None
+        # Tirage d'une boîte surprise : Google rendait « can't be pulled » par « impossible à obtenir »
+        s = re.sub(r"\b(can(?:'|’)t|cannot) be pulled(?: at all)?", r'\1 be found in the blind box', s)
+        s = re.sub(r"\byou (can(?:'|’)t|cannot) pull(?: at all)?", r'you \1 find in the blind box', s)
         for m, r in REMPLACER.items():
             s = re.sub(rf'\b{m}\b', r, s)
         if self.livres_comics:  # « the books they make » : des comics, pas des livres
@@ -350,6 +362,7 @@ class Traducteur:
         # « drop » verbe (« to drop the Axis asteroid ») n'est pas un drop VeVe
         s = re.sub(r'\b(to|and|then|will|would) drops? (?=(?:the|a|an|his|her|its|their)\b)', r'\1 throw down ', s)
         s = re.sub(r'\bdrops (?=(?:his|her|its|their)\b)', 'lowers ', s)  # « drops its head »
+        s = re.sub(r'\bdrops on VeVe (?=on [A-Z]|this |[A-Z][a-z]+day)', 'arrives on VeVe ', s)  # « S1 drops on VeVe on Sunday » ; « the latest drops on VeVe » reste un nom
         s = re.sub(r'\b([Ii]t|[Tt]hey) drops?\b(?= (?:on|at|this|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b)', r'\1 will arrive', s)
         noms = {}
         def garder(m):
@@ -364,6 +377,8 @@ class Traducteur:
             return k
         # Heures américaines : « 12 PM PT » → « 12 h (heure du Pacifique) »
         s = HEURE_US.sub(lambda m: garder_txt(heure_fr(m)), s)
+        # Objet à fabriquer avec d'autres : Google voyait un « vaisseau » (craft)
+        s = re.sub(r'\bSpecial Edition craft\b', lambda m: garder_txt('Special Edition à fabriquer'), s, flags=re.I)
         for n in sorted(self.connus, key=len, reverse=True):
             s = s.replace(n, garder_txt(n))
         s = re.sub(r"\b[A-Z][\w\-]*\s+#\d+", lambda m: garder(m), s)
@@ -423,6 +438,7 @@ class Traducteur:
         out = LIVRE_COMIC.sub(lambda m: 'comics' if m.group(1) else 'comic', out)
         out = re.sub(r'\b([Tt]ous les|[Ll]es|[Dd]es|[Cc]es|[Ss]es|[Vv]os|[Nn]os|[Ll]eurs|[Mm]es) comic\b', r'\1 comics', out)
         out = re.sub(r'\bsur (\d{1,2} h(?: \d\d)? \(heure)', r'à \1', out)
+        out = craft_fr(out, texte)
         out = out.strip()
         if (titre or titre_anglais(texte)) and out:
             out = out[0].upper() + out[1:]
@@ -475,6 +491,23 @@ COMIC_APRES = re.compile(r"\b((?:artiste|cr[ée]at(?:eur|rice)|lect(?:eur|rice)|
 LIVRE_COMIC = re.compile(r'\blivre(s?) (?:de )?comics?\b')
 FUSEAUX = {'PT': 'Pacifique', 'PST': 'Pacifique', 'PDT': 'Pacifique', 'ET': 'Est', 'EST': 'Est', 'EDT': 'Est'}
 HEURE_US = re.compile(r'\b(?:(?:[Aa]t|[Oo]n)\s+)?(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?\s*(?:\((PST|PDT|PT|EST|EDT|ET)\)|(PST|PDT|PT|EST|EDT|ET)\b)')
+
+
+# Étiquettes courtes des tableaux de drops
+LIGNES = {'craft only': 'À fabriquer uniquement', 'how to get it': "Comment l'obtenir", 'blind box': 'Boîte surprise'}
+VAISSEAU = re.compile(r'\b(?:space|air|star)?(?:craft|ship)s?\b(?<!\bcraft)(?<!\bcrafts)|\b(?:alien|flying|landing) craft\b', re.I)
+
+
+def craft_fr(out, texte):
+    """Contresens de Google : « Special Edition craft » (objet à fabriquer avec
+    d'autres) → « vaisseau ». Corrigé seulement si « craft » est dans la phrase
+    et qu'elle ne parle pas d'un vrai vaisseau."""
+    if re.search(r'\bcrafts?\b', texte, re.I) and not VAISSEAU.search(texte):
+        out = re.sub(r'\b([Ll]e )?(tout )?premier (?=Special Edition à fabriquer)',
+                     lambda m: (m.group(1) or '').replace('e ', 'a ') + ('toute ' if m.group(2) else '') + 'première ', out)
+        out = re.sub(r"\b(?:les |le |l')?(vaisseau)(x?)\b", lambda m: ('les objets' if m.group(2) else "l'objet") + ' à fabriquer' if m.group(0)[0] == 'l' else 'objet' + ('s' if m.group(2) else '') + ' à fabriquer', out)
+        out = re.sub(r"\b[Ll]'[Aa]rtisanat\b", 'la fabrication', out)
+    return out
 
 
 def heure_fr(m):
