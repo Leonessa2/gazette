@@ -82,6 +82,9 @@ def note(msg):
 
 # ------------------------------------------------------------------ textes
 def sans_accents(s):
+    # « œ » et « æ » ne sont pas des lettres accentuées : sans ceci, « œuvres » devenait « uvres »
+    for a, b in (('œ', 'oe'), ('Œ', 'Oe'), ('æ', 'ae'), ('Æ', 'Ae')):
+        s = s.replace(a, b)
     return unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode()
 
 
@@ -407,6 +410,7 @@ class Traducteur:
         out = re.sub(r'\b([Ss]orties numériques) ((?:[A-Z][\w-]+ )+)comics?\b', lambda m: f'{m.group(1)} de comics {m.group(2).strip()}', out)
         out = COMIC_APRES.sub(r'\1 de comics', out)  # « créateurs comic » → « créateurs de comics »
         out = re.sub(r'\bde comic\b(?! Con)', 'de comics', out)
+        out = re.sub(r'\bjeux comics?\b', 'comics', out)  # Google : « les jeux comics numériques qui arriveront »
         out = LIVRE_COMIC.sub(lambda m: 'comics' if m.group(1) else 'comic', out)
         out = re.sub(r'\b([Tt]ous les|[Ll]es|[Dd]es|[Cc]es|[Ss]es|[Vv]os|[Nn]os|[Ll]eurs|[Mm]es) comic\b', r'\1 comics', out)
         out = re.sub(r'\bsur (\d{1,2} h(?: \d\d)? \(heure)', r'à \1', out)
@@ -448,7 +452,8 @@ class Traducteur:
             return (fr[0].upper() + fr[1:] if debut.isupper() else fr) + m.group(3)
         # « de la the X » d'abord, puis un seul mot avant ; « The » majuscule isolé : début de phrase seulement
         t = re.sub(r"\b([Dd]e|[Àà]) (?:la|le|les) (?=the Zq)", r'\1 ', t)
-        return re.sub(r"(?:\b((?:[Dd]e|[Dd]u|[Dd]es|[Àà]|[Aa]ux?|[Ll]es?|[Ll]a) |[Dd]'))?\b(the) (Zq[a-z0-9]+x)", remplacer, t)
+        # « in the », « of the »… : « the » fait partie d'un titre resté en anglais (« The Man in the High Castle »)
+        return re.sub(r"(?<!\bin )(?<!\bof )(?<!\band )(?<!\bon )(?<!\bat )(?<!\bto )(?<!\bfor )(?<!\bfrom )(?<!\bwith )(?<!\bby )(?:\b((?:[Dd]e|[Dd]u|[Dd]es|[Àà]|[Aa]ux?|[Ll]es?|[Ll]a) |[Dd]'))?\b(the) (Zq[a-z0-9]+x)", remplacer, t)
 
 
 # Noms anglais au féminin en français (genre de l'article devant un nom gardé)
@@ -563,8 +568,13 @@ def traduire_article(src, trad):
     if paras and paras[0].strip().lower().rstrip('.') == src['title'].strip().lower().rstrip('.'):
         paras = paras[1:]  # le titre répété en tête (déjà le H1)
     trad.noms(paras)
-    tout = trad.lot([(p, False) for p in paras] + [(src['title'], True)])
-    fr, titre = tout[:-1], tout[-1].rstrip('.')
+    # Une ligne qui n'est qu'un titre d'œuvre reste telle quelle : traduite, « Die!Namite
+    # Lives! Vol. 1 » devenait « Meurs ! Namite vit ! Vol. 1 »
+    a_traduire = [i for i, p in enumerate(paras) if not ligne_de_titre(p, trad.connus)]
+    tout = trad.lot([(paras[i], False) for i in a_traduire] + [(src['title'], True)])
+    fr, titre = list(paras), tout[-1].rstrip('.')
+    for i, t in zip(a_traduire, tout):
+        fr[i] = t
     # Qualité : pas trop courte, pas restée en anglais
     l_en, l_fr = sum(map(len, paras)), sum(map(len, fr))
     # Les lignes faites d'un titre gardé (« Supernatural Special: Dean Winchester #3 ») sont normales
