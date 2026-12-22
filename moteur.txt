@@ -8,5 +8,5 @@
 # (moteur/envoi/). Les gabarits du moteur ne servent pas : vevefrance.fr garde
 # ses titres Rank Math à l'identique et le visuel de la maquette V13.
 depot   = Leonessa2/charpente
-version = 1.0.0
-commit  = c93cb71d8966d7031d4cbe5e0f85d3cf307ba3d2
+version = 1.4.1
+commit  = aecd260d377ad4c7440d00467fdc15fffd5fb3b6

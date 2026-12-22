@@ -3,7 +3,7 @@
 # L'identifiant du Sheet n'est pas écrit ici : construire.yml le met à la place
 # de SHEET_ID_ICI à partir de la variable SHEET_ID du dépôt.
 moteur:
-  version: "1.0.0"
+  version: "1.4.1"
 site:
   brand: "VeVe France"
 editorial:
