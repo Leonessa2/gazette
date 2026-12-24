@@ -27,7 +27,7 @@ const fichier = (u) => { let p = String(u || '').split(/[?#]/)[0].replace(/^http
 const AVIS = /^(?:cet article est un éditorial rédigé par veve|cet article a été créé par veve et n’est ni affilié)/i;
 const INUTILE = /^(?:cet article est un éditorial|💡\s*infos? à retenir|tout ce que vous lisez ici)/i;
 
-const IMAGE_PERDUE = /\/wp-content\/uploads\/2022\/06\/miou-/;
+const IMAGE_PERDUE = /\/wp-content\/uploads\/(?:2022\/06\/miou-|2024\/09\/Gary-Baseman--Ahwroo)/;
 const mailEnClair = (x) => { const o = x.match(/../g).map((v) => parseInt(v, 16)); return o.slice(1).map((v) => String.fromCharCode(v ^ o[0])).join('').replace(/[^\w.@+-]/g, ''); };
 
 export function nettoyerHtml(html, { titre, image } = {}) {
