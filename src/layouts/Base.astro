@@ -4,6 +4,8 @@
 // visuel de la maquette V14 (en-tête, menus, pied de page).
 // Polices servies par le site : @font-face de @fontsource repris dans
 // polices.css (fichier « latin » allégé, outils/polices_fr.py, lot vitesse-2)
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import '../styles/polices.css';
 import '../styles/archivo.css';
 import '../styles/veve-france.css';
@@ -14,6 +16,9 @@ import { MARQUE, IMAGE_DEFAUT, jsonLd, AUTEUR } from '../lib/seo.mjs';
 import { omi, prixOmi, variation, sens } from '../lib/accueil.mjs';
 import { FORMULAIRE } from '../lib/newsletter.mjs';
 
+// Le script est gardé 30 jours par les navigateurs et par Cloudflare : son
+// adresse change avec son contenu (24/12/2026), sinon une correction n'arrive pas.
+const scriptCommun = `/veve-france.js?v=${createHash('sha256').update(readFileSync('public/veve-france.js')).digest('hex').slice(0, 10)}`;
 const { titre, description = '', canonique, robots, og = {}, ld = null, page = 'page', precharger = null } = Astro.props;
 // Sur l'essai (essai.vevefrance.fr), toutes les pages sont en noindex (A.10) ;
 // la valeur prévue pour vevefrance.fr reste lisible dans « robots-prod »
@@ -146,6 +151,6 @@ const o = omi();
   <button type="button" id="tmenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
 </nav>
 <script is:inline>(function(){try{var e=document.getElementById('vf-date');if(!e)return;var t=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Paris'}).format(new Date());e.textContent=t.charAt(0).toUpperCase()+t.slice(1);}catch(x){}})();</script>
-<script is:inline src="/veve-france.js" defer></script>
+<script is:inline src={scriptCommun} defer></script>
 </body>
 </html>
