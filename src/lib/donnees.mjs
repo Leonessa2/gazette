@@ -1,4 +1,4 @@
-// Dépôt : Leonessa2/gazette — fichier : src/lib/donnees.mjs (01/12/2026)
+// Dépôt : Leonessa2/gazette — fichier : src/lib/donnees.mjs (24/12/2026)
 //
 // Charge le contenu lu dans le Sheet privé (moteur/editorial/lire_sheet.py
 // écrit sites/vevefrance/editorial/articles.json et rubriques.json, dossier
@@ -6,6 +6,7 @@
 // Si ces fichiers manquent, la construction s'arrête : on ne publie jamais un
 // site vide (le serveur garde alors la version d'avant).
 import { titreSeo } from './titres-seo.mjs';
+import { corriger } from './corrections.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -47,7 +48,7 @@ export function contenu() {
   const rubriques = lire('rubriques');
   const noms = {};
   for (const r of rubriques) noms[`${r.type}:${r.slug}`] = r.nom || r.slug;
-  const tous = lignes.map(titreSeo).map((r) => ({
+  const tous = lignes.map(titreSeo).map(corriger).map((r) => ({
     ...r,
     categories: liste(r.categories),
     etiquettes: liste(r.etiquettes),
