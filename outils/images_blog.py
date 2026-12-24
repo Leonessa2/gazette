@@ -26,6 +26,8 @@
 import io, json, os, re, shutil, sys, urllib.request, hashlib
 
 SOURCE = os.path.join('sites', 'vevefrance', 'editorial', 'traductions.json')
+PERDUES = os.path.join('sites', 'vevefrance', 'images-remplacees.json')
+REMPLACEES = os.path.join('sites', 'vevefrance', 'editorial', 'images-remplacees.json')
 DOSSIER = '.images-blog'
 PUBLIC = os.path.join('public', 'medias', 'blog')
 REGISTRE = os.path.join(DOSSIER, 'registre.json')
@@ -93,7 +95,13 @@ def main():
         note('Aucun article traduit (traductions.json absent) : rien à faire.')
         return
     j = json.load(open(SOURCE, encoding='utf-8'))
-    records = j['records'] if isinstance(j, dict) else j
+    traduits = j['records'] if isinstance(j, dict) else j
+    # Images principales perdues de l'ancien site (24/12/2026) : même fabrique.
+    try:
+        perdues = [{'adresse': a, 'image': u} for a, u in json.load(open(PERDUES, encoding='utf-8')).items() if a.startswith('/blog/') and u]
+    except Exception:
+        perdues = []
+    records = [*traduits, *perdues]
     os.makedirs(DOSSIER, exist_ok=True)
     os.makedirs(PUBLIC, exist_ok=True)
     try:
@@ -132,6 +140,8 @@ def main():
         r['image_srcset'] = ', '.join(f'{WEB}{f} {w}w' for w, f in info['tailles'])
     json.dump(registre, open(REGISTRE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     json.dump(j, open(SOURCE, 'w', encoding='utf-8'), ensure_ascii=False)
+    json.dump({r['adresse']: {k: r[k] for k in ('image', 'image_largeur', 'image_hauteur', 'image_srcset')} for r in perdues if r.get('image_srcset')},
+              open(REMPLACEES, 'w', encoding='utf-8'), ensure_ascii=False)
     note(f'Images du blog : {faits} préparée(s), {repris} reprise(s) du cache, {gardes} gardée(s) à l\'adresse d\'origine.')
 
 

@@ -28,7 +28,8 @@ const AVIS = /^(?:cet article est un éditorial rédigé par veve|cet article a 
 const INUTILE = /^(?:cet article est un éditorial|💡\s*infos? à retenir|tout ce que vous lisez ici)/i;
 
 export function nettoyerHtml(html, { titre, image } = {}) {
-  let h = String(html || '');
+  // 0. image sans adresse (perdue avant la reprise) : retirée, avec son bloc s'il ne porte qu'elle
+  let h = String(html || '').replace(/<(p|figure)\b[^>]*>\s*<img\b(?![^>]*\ssrc="[^"\s])[^>]*>\s*<\/\1>|<img\b(?![^>]*\ssrc="[^"\s])[^>]*>/gi, '');
   // 1. image principale répétée : seulement tout en haut, seulement la même
   if (image) {
     const m = h.match(/^\s*(?:<p>\s*)?(?:<figure\b[^>]*>[\s\S]*?<\/figure>|<img\b[^>]*>)(?:\s*<\/p>)?/i);

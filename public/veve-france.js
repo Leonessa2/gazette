@@ -3,6 +3,17 @@
   const $=id=>document.getElementById(id);
   const q=$('q');
 
+  // Une image refusée entre deux constructions (VeVe retire parfois les siennes) :
+  // jamais d'icône cassée. Dans un article, l'image disparaît ; ailleurs, le sigle du site.
+  const secours=i=>{
+    if(i.dataset.secours||!i.getAttribute('src'))return;i.dataset.secours='1';
+    if(i.closest('.post-body,.post-hero')){const f=i.closest('figure');(f&&f.querySelectorAll('img').length===1?f:i).style.display='none';return}
+    const p=i.closest('picture');if(p)p.querySelectorAll('source').forEach(s=>s.remove());
+    i.removeAttribute('srcset');i.src='/image-absente.svg';
+  };
+  document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG')secours(e.target)},true);
+  [...document.images].forEach(i=>{if(i.complete&&i.currentSrc&&!i.naturalWidth)secours(i)});
+
   // Filtres + recherche des actualités (accueil)
   const ft=[...document.querySelectorAll('[data-f]')], arts=[...document.querySelectorAll('.art')], empty=$('empty');
   let cat='all', loaded=false;

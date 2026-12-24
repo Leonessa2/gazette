@@ -288,6 +288,8 @@ jobs:
             rm -f .donnees/bannieres.csv
             echo "::notice title=Bannières absentes::release bannieres illisible, emplacement masqué."
           fi
+          # Images que VeVe a retirées de son serveur : jamais affichées cassées.
+          python3 outils/images_mortes.py
 
       - uses: actions/setup-node@v4
         if: env.CONTENU == 'sheet'

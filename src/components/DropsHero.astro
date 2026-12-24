@@ -5,10 +5,10 @@
 // Images VeVe affichées sans être stockées. Titre et cartes recalculés dans
 // le navigateur au chargement (heure de Paris), voir src/lib/drops-vue.mjs.
 import { vueDrops, carteHtml } from '../lib/drops-vue.mjs';
-import { dollars, variation, sens } from '../lib/accueil.mjs';
+import { dollars, variation, sens, IMAGE_ABSENTE } from '../lib/accueil.mjs';
 const { drops = [], classements = { comics: [], collectibles: [] }, h1 } = Astro.props;
 const vue = vueDrops(drops);
-const uniq = (l) => [...new Set(l.filter(Boolean))];
+const uniq = (l) => [...new Set(l.filter((x) => x && x !== IMAGE_ABSENTE))];
 const couvertures = uniq(drops.filter((d) => d.type === 'comic').map((d) => d.image)).slice(-10);
 const mur = couvertures.length >= 4 ? couvertures : uniq([...couvertures, ...drops.map((d) => d.image)]).slice(0, 10);
 const cols = [0, 1, 2, 3, 4].map((c) => { const l = [0, 1, 2, 3].map((k) => mur[(c * 2 + k * 3) % mur.length]); return [...l, ...l]; });

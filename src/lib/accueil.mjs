@@ -15,6 +15,12 @@ export function imageLegere(u) {
   return https(u).replace(/(comic_cover\.[^/]+)\.full\.(jpe?g|webp)$/, '$1.thumbnail.$2');
 }
 
+// Images que VeVe a retirées de son serveur (outils/images_mortes.py, avant la
+// construction). Fichier absent = aucune.
+export const IMAGE_ABSENTE = '/image-absente.svg';
+const mortes = (() => { try { return new Set(JSON.parse(lire('.donnees/images-mortes.json') || '[]')); } catch { return new Set(); } })();
+const vivante = (u) => { const i = imageLegere(u); return i && !mortes.has(i) ? i : ''; };
+
 const RARETES = ['COMMON', 'UNCOMMON', 'RARE', 'ULTRA_RARE', 'SECRET_RARE', 'ARTIST_PROOF'];
 export const nomRarete = (r) => String(r || '').toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -33,7 +39,8 @@ export function drops() {
     const g = groupes.get(cle);
     if (!g.pieces.includes(l.nom)) g.pieces.push(l.nom);
     const rang = RARETES.indexOf(l.rarete); const r = rang < 0 ? 50 : rang;
-    if (https(l.image) && r < g.imageRarete) { g.image = imageLegere(l.image); g.imageRarete = r; }
+    if (vivante(l.image) && r < g.imageRarete) { g.image = vivante(l.image); g.imageRarete = r; }
+    else if (!g.image && https(l.image)) g.image = IMAGE_ABSENTE; // le drop reste au calendrier, sans image cassée
     const t = nombre(l.tirage); if (t) g.tirage += t;
     if (l.rarete && !g.raretes.includes(l.rarete)) g.raretes.push(l.rarete);
     if (l.statut === 'a_venir') g.aVenir = true;
@@ -52,7 +59,7 @@ export function omi() {
 
 export function classements() {
   const lignes = lireCsv(lire('.donnees/classements.csv')).filter((l) => l.nom && https(l.image) && nombre(l.floor) !== null)
-    .map((l) => ({ type: l.type, rang: nombre(l.rang) || 99, nom: l.nom, marque: l.marque, rarete: nomRarete(l.rarete), image: imageLegere(l.image),
+    .map((l) => ({ type: l.type, rang: nombre(l.rang) || 99, nom: l.nom, marque: l.marque, rarete: nomRarete(l.rarete), image: vivante(l.image) || IMAGE_ABSENTE,
       floor: nombre(l.floor), variation: nombre(l.variation_7j_pct), ventes: nombre(l.ventes_7j) }));
   let jour = ''; try { jour = JSON.parse(lire('.donnees/classements.json') || '{}').jour || ''; } catch { jour = ''; }
   const par = (t) => lignes.filter((l) => l.type === t).sort((a, b) => a.rang - b.rang).slice(0, 5);
@@ -82,15 +89,16 @@ export function pieces() {
   return lireCsv(lire('.donnees/drops.csv'))
     .filter((l) => l.nom && https(l.image) && /^\d{4}-\d{2}-\d{2}$/.test(l.date_sortie || '') && !vues.has(l.uuid) && vues.add(l.uuid))
     .map((l) => ({ uuid: l.uuid, type: l.type === 'comic' ? 'comic' : 'collectible', nom: l.nom, marque: l.marque || '', licence: l.licence || '',
-      date: l.date_sortie, heure: /^\d{2}:\d{2}$/.test(l.heure_utc || '') ? l.heure_utc : '', image: imageLegere(l.image),
+      date: l.date_sortie, heure: /^\d{2}:\d{2}$/.test(l.heure_utc || '') ? l.heure_utc : '', image: vivante(l.image) || IMAGE_ABSENTE,
       tirage: nombre(l.tirage), rarete: nomRarete(l.rarete), rang: RARETES.indexOf(l.rarete), prix: nombre(l.prix_boutique), aVenir: l.statut === 'a_venir' }))
+    .filter((p) => p.image !== IMAGE_ABSENTE || p.aVenir) // un objet sorti sans image n'a rien à montrer
     .sort((a, b) => (a.date === b.date ? b.rang - a.rang : a.date < b.date ? 1 : -1));
 }
 // Figurines : des collectibles variés (une série après l'autre), les plus
 // récents d'abord ; « decalage » change les pièces d'un emplacement à l'autre.
 export function figurines(n = 3, decalage = 0) {
   const parSerie = new Map();
-  for (const p of pieces()) if (p.type === 'collectible') { const k = p.marque || p.nom; if (!parSerie.has(k)) parSerie.set(k, []); parSerie.get(k).push(p); }
+  for (const p of pieces()) if (p.type === 'collectible' && p.image !== IMAGE_ABSENTE) { const k = p.marque || p.nom; if (!parSerie.has(k)) parSerie.set(k, []); parSerie.get(k).push(p); }
   const l = [], g = [...parSerie.values()];
   for (let i = 0; g.some((x) => x[i]); i++) for (const x of g) if (x[i]) l.push(x[i]);
   if (!l.length) return [];

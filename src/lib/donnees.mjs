@@ -37,6 +37,16 @@ function traductions() {
   } catch { return []; }
 }
 
+// Images principales perdues avant la reprise de l'ancien site : l'original de
+// VeVe, hébergé par outils/images_blog.py ; sinon, pas d'image du tout.
+function sansImagePerdue(r) {
+  const perdues = lireFacultatif(join(process.cwd(), 'sites', 'vevefrance', 'images-remplacees.json'));
+  if (!(r.adresse in perdues) || r.adresse.startsWith('_')) return r;
+  const faite = lireFacultatif(join(DOSSIER, 'images-remplacees.json'))[r.adresse];
+  return { ...r, image: '', image_srcset: '', image_largeur: '', image_hauteur: '', image_partage: '', ...(faite || {}) };
+}
+function lireFacultatif(f) { try { return existsSync(f) ? JSON.parse(readFileSync(f, 'utf-8')) : {}; } catch { return {}; } }
+
 const VRAI = new Set(['vrai', 'true', '1', 'oui', 'x']);
 const liste = (v) => String(v || '').split('|').map((s) => s.trim()).filter(Boolean);
 
@@ -50,7 +60,7 @@ export function contenu() {
   const rubriques = lire('rubriques');
   const noms = {};
   for (const r of rubriques) noms[`${r.type}:${r.slug}`] = r.nom || r.slug;
-  const tous = lignes.map(titreSeo).map(nettoyer).map(corriger).map(vocabulaire).map((r) => ({
+  const tous = lignes.map(sansImagePerdue).map(titreSeo).map(nettoyer).map(corriger).map(vocabulaire).map((r) => ({
     ...r,
     categories: liste(r.categories),
     etiquettes: liste(r.etiquettes),
