@@ -165,6 +165,20 @@ const CORRECTIONS = {
     mots: [['de the Foot Clan', 'du Foot Clan'], ['à the Foot Clan', 'au Foot Clan'], ['the Foot Clan', 'le Foot Clan'], ['The Foot Clan', 'Le Foot Clan'], ['la Foot Clan', 'le Foot Clan'], ['Dirigée par l\'impitoyable', 'Dirigé par l\'impitoyable']],
     blocs: [['Comment the Foot Clan est devenu', null]],
   },
+  // Tournures de la traduction automatique, sans changement de fond.
+  '/blog/le-ducobi-x-staple-arrive-sur-veve-avec-notre-tout-premier-vaisseau/': {
+    blocs: [],
+    mots: [['Uniquement pour les loisirs créatifs.', 'Il ne s’obtient que par fabrication.'], ['Le Chaser et le Craft', 'Le Chaser et la fabrication'], ['une 9 édition Chaser', 'un Chaser à 9 exemplaires'],
+      ['est arrivé dans une si petite course que', 'est sorti en si petite quantité que'], ['Special Edition conçu', 'Special Edition à fabriquer']],
+  },
+  '/blog/dunkeys-series-3x-de-2myoung-debarque-sur-veve-le-14-decembre/': {
+    blocs: [],
+    mots: [["Aucune édition of the 11 TRIPLE X-RAY n'est mise de côté", 'Aucun des 11 TRIPLE X-RAY n’est mis de côté'], ["donc chacune d'entre elles sera placée dans la boîte surprise", 'ils seront donc tous placés dans les boîtes surprises']],
+  },
+  '/blog/en-memoire-de-frank-miller-19572026-l-artiste-qui-a-change-comics/': {
+    blocs: [],
+    mots: [['qui mélange les traditions japonaises et européennes comics', 'qui mêle les traditions de la bande dessinée japonaise et européenne']],
+  },
 };
 
 const norme = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;/g, ' ').replace(/&rsquo;|&#8217;|&#39;|'/g, '’')
