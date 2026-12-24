@@ -63,7 +63,7 @@ export function vocabulaire(r) {
   if (!(String(r.date_publication || '') < JUSQU_AU)) return r;
   const regles = [...REGLES];
   if (GEMS.test(r.adresse || '')) regles.push([/pierres précieuses/g, 'gems']);
-  if (GOUTTES.test(r.adresse || '')) regles.push([/la goutte/g, 'le drop'], [/si vous l(’|'|&rsquo;|&#8217;)avez manquée/g, 'si vous l$1avez manqué'], [/gouttes/g, 'drops']);
+  if (GOUTTES.test(r.adresse || '')) regles.push([/la goutte/g, 'le drop'], [/toutes les gouttes/g, 'tous les drops'], [/si vous l(’|'|&rsquo;|&#8217;)avez manquée/g, 'si vous l$1avez manqué'], [/gouttes/g, 'drops']);
   const s = { ...r, contenu_html: surTexte(r.contenu_html, regles) };
   for (const c of ['titre', 'titre_seo', 'description', 'og_titre', 'og_description', 'extrait']) if (typeof s[c] === 'string') s[c] = texte(s[c], regles);
   return s;
