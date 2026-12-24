@@ -58,10 +58,18 @@ a:hover .ph img{transform:scale(1.05)}
 .menu a{display:flex;align-items:center;gap:8px;font-family:var(--f-head);font-weight:700;font-size:13.5px;padding:9px 13px;border-radius:9px;color:var(--soft)}
 .menu a:hover,.menu a.on{background:rgba(255,255,255,.06);color:#fff}
 .menu .dot{width:8px;height:8px;border-radius:50%}
-.search{margin-left:auto;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:0 8px 0 12px;height:40px;width:290px}
+.search{position:relative;margin-left:auto;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:0 8px 0 12px;height:40px;width:290px}
 .search:focus-within{border-color:rgba(138,166,255,.55)}
 .search input{background:none;border:0;color:var(--fg);font:inherit;font-size:14px;width:100%;min-width:0;outline:none}
 .search input::placeholder{color:var(--muted)}
+.q-res{position:absolute;top:calc(100% + 8px);right:0;width:min(460px,calc(100vw - 32px));max-height:min(64vh,520px);overflow-y:auto;overscroll-behavior:contain;background:#14161D;border:1px solid var(--line-2);border-radius:12px;box-shadow:0 24px 60px -12px rgba(0,0,0,.85);padding:6px;z-index:50}
+.q-res[hidden]{display:none}
+.q-r{display:block;padding:10px 12px;border-radius:8px;color:var(--fg);text-decoration:none}
+.q-r b{display:block;font-weight:600;font-size:14.5px;line-height:1.35}
+.q-r small{display:block;margin-top:3px;font-size:12.5px;color:#9AA0B4}
+.q-r:hover,.q-r.on{background:rgba(138,166,255,.14)}
+.q-vide{margin:0;padding:10px 12px;font-size:13.5px;color:#B4B9C9}
+.q-vide a{color:var(--fg)}
 .search kbd{font-family:var(--f-mono);font-size:11px;color:var(--muted);border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
 .join-top{flex:none;font-family:var(--f-head);font-weight:800;font-size:13px;padding:10px 16px;border-radius:10px;color:#fff;background:#5865F2}
 .join-top:hover{background:#6B77F5}
@@ -306,6 +314,7 @@ body.open .drawer{transform:none}
   .logo span{display:inline!important}
   .search{display:none}
   .s-btn{display:grid}
+  .top.searching .q-res{left:0;right:0;width:auto;max-height:52vh}
   .top.searching .search{display:flex;position:absolute;left:max(16px, env(safe-area-inset-left,0px));right:max(16px, env(safe-area-inset-right,0px));top:64px;width:auto;max-width:none;height:46px;background:var(--card);box-shadow:0 20px 40px -10px rgba(0,0,0,.8)}
   .sub .in{gap:8px;height:48px}
   .sub .date,.sub .sep,.sub .omi{display:none}
