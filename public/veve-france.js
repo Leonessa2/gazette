@@ -28,7 +28,7 @@
   ft.forEach(b=>b.addEventListener('click',()=>{cat=b.dataset.f;ft.forEach(x=>x.setAttribute('aria-pressed',x===b));apply()}));
   if(q){
     q.addEventListener('input',()=>{apply();const a=$('actus');if(a&&q.value.length===1)a.scrollIntoView({block:'start'})});
-    q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!arts.length&&!document.getElementById('aq')){try{sessionStorage.setItem('vf-q',q.value)}catch(x){}location.href='/blog/'}});
+    q.addEventListener('keydown',e=>{if(e.key==='Enter'&&q.value.trim()&&!document.getElementById('aq')){try{sessionStorage.setItem('vf-q',q.value)}catch(x){}location.href='/blog/'}});
   }
   document.addEventListener('keydown',e=>{if(q&&e.key==='/'&&!/input|textarea/i.test(document.activeElement.tagName)){e.preventDefault();q.focus()}});
 

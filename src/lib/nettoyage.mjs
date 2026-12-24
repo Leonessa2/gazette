@@ -27,9 +27,17 @@ const fichier = (u) => { let p = String(u || '').split(/[?#]/)[0].replace(/^http
 const AVIS = /^(?:cet article est un éditorial rédigé par veve|cet article a été créé par veve et n’est ni affilié)/i;
 const INUTILE = /^(?:cet article est un éditorial|💡\s*infos? à retenir|tout ce que vous lisez ici)/i;
 
+const IMAGE_PERDUE = /\/wp-content\/uploads\/2022\/06\/miou-/;
+const mailEnClair = (x) => { const o = x.match(/../g).map((v) => parseInt(v, 16)); return o.slice(1).map((v) => String.fromCharCode(v ^ o[0])).join('').replace(/[^\w.@+-]/g, ''); };
+
 export function nettoyerHtml(html, { titre, image } = {}) {
-  // 0. image sans adresse (perdue avant la reprise) : retirée, avec son bloc s'il ne porte qu'elle
-  let h = String(html || '').replace(/<(p|figure)\b[^>]*>\s*<img\b(?![^>]*\ssrc="[^"\s])[^>]*>\s*<\/\1>|<img\b(?![^>]*\ssrc="[^"\s])[^>]*>/gi, '');
+  // 0. restes cassés de l'ancien site (24/12/2026) : image sans adresse ou perdue
+  // avant la reprise, bouton « Partager » d'une lettre (%%share_url%%), adresse
+  // mail masquée par Cloudflare (remise en clair, elle n'est jamais dans ce dépôt).
+  let h = String(html || '')
+    .replace(/<(p|figure)\b[^>]*>\s*<img\b[^>]*>\s*<\/\1>|<img\b[^>]*>/gi, (t) => (IMAGE_PERDUE.test(t) || !/\ssrc="[^"\s]/.test(t) ? '' : t))
+    .replace(/<p\b[^>]*>\s*<a\b[^>]*href="%%[^"]*%%"[^>]*>[^<]*<\/a>\s*<\/p>/gi, '')
+    .replace(/<a\b[^>]*data-cfemail="([0-9a-f]{4,})"[^>]*>[\s\S]*?<\/a>/gi, (t, x) => mailEnClair(x));
   // 1. image principale répétée : seulement tout en haut, seulement la même
   if (image) {
     const m = h.match(/^\s*(?:<p>\s*)?(?:<figure\b[^>]*>[\s\S]*?<\/figure>|<img\b[^>]*>)(?:\s*<\/p>)?/i);
