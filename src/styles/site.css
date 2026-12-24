@@ -47,6 +47,8 @@ picture{display:contents}picture>source{display:none}
 .retenir a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .sommaire ul{list-style:none;padding-left:0}
 .sommaire li{padding-left:12px;border-left:2px solid var(--line-2)}
+/* Initiales de l'auteur au centre du rond : « .byline > span » (colonne) l'emportait sur la grille de .av-b */
+.byline > .av-b{justify-content:center}
 .post-body h2[id]{scroll-margin-top:120px}
 .post-body .ref-box{margin-top:36px}
 .db-club.sans-fig{grid-template-columns:minmax(0,1fr) auto}

@@ -7,7 +7,8 @@
 //
 // Chaque remplacement vise UN bloc <p>, <h2> ou <h3> par le début de son texte
 // (balises, espaces insécables et forme des apostrophes ignorés) ; null = bloc
-// retiré. Si le texte du Sheet change et que le bloc n'est plus trouvé, rien ne
+// retiré. « mots » remplace des mots dans tout le texte de l'article (jamais dans
+// une balise). « modifie » n'est posé que si le fond change. Si le texte du Sheet change et que le bloc n'est plus trouvé, rien ne
 // casse : le bloc reste tel quel et la construction affiche un avertissement.
 // Une fois le Sheet corrigé à la main, retirer l'entrée d'ici.
 const CORRECTIONS = {
@@ -17,7 +18,7 @@ const CORRECTIONS = {
     extrait: 'La carte Pikachu Illustrator PSA 10 de Logan Paul a été vendue 16,492 millions de dollars chez Goldin en février 2026. Son histoire, son prix et les raisons de sa rareté.',
     encart: `<h2>Vendue 16,492 millions de dollars</h2>
 <p><strong>Mise à jour du 24 décembre 2026.</strong> La carte Pikachu Illustrator PSA 10 de Logan Paul a été vendue <strong>16 492 000 dollars</strong> chez Goldin le 16 février 2026 : 13,3 millions au marteau, plus les frais d’acheteur. <a href="https://www.guinnessworldrecords.com/world-records/782465-most-expensive-trading-card-sold-at-auction-overall" rel="noopener">Guinness World Records</a> a homologué ce prix comme un record : c’est la carte à collectionner la plus chère vendue aux enchères, tous jeux et tous sports confondus.</p>
-<p>Logan Paul l’avait obtenue en 2021 pour 5,275 millions de dollars. Son prix a donc plus que triplé en moins de cinq ans.</p>`,
+<p>Logan Paul l’avait obtenue en 2021 pour 5,275 millions de dollars. Son prix a donc plus que triplé en moins de cinq ans. Pour le récit de la vente : <a href="/blog/une-carte-pokemon-de-logan-paul-vendue-pour-165-millions-de-dollars/">Une carte Pokémon de Logan Paul vendue pour 16,5 millions de dollars</a>.</p>`,
     blocs: [
       ['La carte Pikachu Illustrator PSA 10 de Logan Paul, la carte Pokémon la plus chère jamais vendue, est de retour',
         null],
@@ -73,6 +74,97 @@ const CORRECTIONS = {
         'Oui. <em>Jurassic World : Renaissance</em> présente de nouveaux personnages et une nouvelle histoire, mais dans la même chronologie que les films <em>Jurassic Park</em> et <em>Jurassic World</em>. Il se passe cinq ans après <em>Le Monde d’après</em>, sans repartir de zéro ni ignorer les événements passés. Les fans de longue date reconnaîtront les liens avec les films précédents ; les nouveaux spectateurs peuvent le voir seul.'],
     ],
   },
+  '/blog/explication-de-tous-les-mechants-de-spider-man-un-nouveau-jour/': {
+    modifie: '2026-12-24T20:00:00+00:00',
+    titre: 'Les méchants de Spider-Man : la liste, et ceux de Brand New Day',
+    encart: `<p>Dans les comics, Spider-Man affronte des dizaines d’ennemis. Voici les plus connus, avec leur première apparition, puis ceux de l’époque « Brand New Day » et du film de 2026.</p>
+<h2>Les grands méchants de Spider-Man</h2>
+<ul>
+<li><strong>Le Vautour</strong> (Adrian Toomes) : The Amazing Spider-Man #2</li>
+<li><strong>Le Docteur Octopus</strong> (Otto Octavius) : The Amazing Spider-Man #3</li>
+<li><strong>L’Homme-sable</strong> (Flint Marko) : The Amazing Spider-Man #4</li>
+<li><strong>Le Lézard</strong> (Curt Connors) : The Amazing Spider-Man #6</li>
+<li><strong>Électro</strong> (Max Dillon) : The Amazing Spider-Man #9</li>
+<li><strong>Mystério</strong> (Quentin Beck) : The Amazing Spider-Man #13</li>
+<li><strong>Le Bouffon Vert</strong> (Norman Osborn) : The Amazing Spider-Man #14</li>
+<li><strong>Kraven le chasseur</strong> (Sergei Kravinoff) : The Amazing Spider-Man #15</li>
+<li><strong>Le Rhino</strong> (Aleksei Sytsevich) : The Amazing Spider-Man #41</li>
+<li><strong>Venom</strong> (Eddie Brock) : The Amazing Spider-Man #300</li>
+<li><strong>Carnage</strong> (Cletus Kasady) : The Amazing Spider-Man #361</li>
+</ul>
+<h2>Les méchants de Brand New Day</h2>`,
+    mots: [['Un nouveau jour', 'Brand New Day'], ['The Hand', 'la Main']],
+    blocs: [
+      ['Pierre tombale', 'Tombstone'],
+      ['Tarentule', 'Tarantula'],
+      ['Baguette', 'Ramrod'],
+      ['L’histoire de Tarantula en tant que Spider-Man',
+        'Tarantula affronte Spider-Man depuis bien avant <em>Brand New Day</em>. Le Tarantula original, Anton Miguel Rodriguez, était originaire de la nation sud-américaine fictive de Delvadia. Il commença comme révolutionnaire avant de devenir un homme de main et un assassin à la solde du gouvernement, armé de pointes empoisonnées dissimulées dans ses gants et ses bottes.'],
+    ],
+  },
+  '/blog/que-regarder-avant-spider-man-brand-new-day/': {
+    modifie: '2026-12-24T20:00:00+00:00',
+    // Titres d'exploitation français des films, traduits mot à mot par erreur
+    mots: [['Un tout nouveau jour', 'Brand New Day'], ['Un nouveau jour', 'Brand New Day'], ['Un jour nouveau', 'Brand New Day'],
+      ['Pas de retour à la maison', 'No Way Home'], ['Impossible de rentrer chez soi', 'No Way Home'], ['Retour à la maison', 'No Way Home'],
+      ['Retour aux sources', 'Homecoming'], ['Loin de chez soi', 'Far From Home'], ['Guerre civile', 'Civil War']],
+    blocs: [
+      ['Cela semble particulièrement pertinent',
+        '<em>Brand New Day</em> éloigne Peter des grands événements du multivers et le ramène à New York, à la criminalité de rue et à ses responsabilités de tous les jours. Il est utile d’avoir ses débuts en tête.'],
+      ['Il existe aussi une raison très pratique',
+        'Il existe aussi une raison très pratique de revoir <em>Homecoming</em> : Mac Gargan, le futur Scorpion, y apparaît déjà.'],
+      ['De nombreux fans voient Brand New Day',
+        '<em>Brand New Day</em> revient à une histoire plus ancrée dans la rue. Cela rend <em>Daredevil</em> et <em>The Punisher</em> dignes d’intérêt, sans qu’il soit nécessaire de regarder toutes les saisons avant le film.'],
+      ['La question du méchant est l’une',
+        'Le film réunit plusieurs adversaires, dont Scorpion (Mac Gargan, déjà aperçu dans <em>Homecoming</em>) et Tombstone. Notre guide des <a href="/blog/explication-de-tous-les-mechants-de-spider-man-un-nouveau-jour/">méchants de Spider-Man</a> les présente un par un.'],
+      ['Marvel n’a pas encore centré le film', null],
+      ['Cela dit, il semble bien que Peter', null],
+      ['Scorpion est le nom qui retient', null],
+      ['Tombstone serait également présent', null],
+      ['Les analyses de bandes-annonces', null],
+      ['Le point essentiel est clair', null],
+      ['Cette approche me semble plus intéressante', null],
+      ['Quand sortira Spider-Man', 'Quand est sorti Spider-Man : Brand New Day ?'],
+      ['Spider-Man : Un tout nouveau jour sortira', 'Le film est sorti au cinéma à la fin du mois de juillet 2026.'],
+      ['Marvel indique que le film est réalisé', 'Il est réalisé par Destin Daniel Cretton, avec Tom Holland dans le rôle de Peter Parker.'],
+      ['Aucune date de sortie en streaming', null],
+      ['Dernières séries à voir avant', 'En résumé : quoi voir avant Spider-Man : Brand New Day'],
+      ['Pour une liste de surveillance', 'Le plus simple, dans l’ordre :'],
+      ['C’est un jour nouveau', null],
+    ],
+  },
+  '/blog/les-bandes-dessinees-marvel-les-plus-cheres-jamais-vendues/': {
+    // Noms des séries tels qu'ils sont imprimés sur les numéros
+    blocs: [
+      ['Fantastique incroyable #15', 'Amazing Fantasy #15'],
+      ['Les Quatre Fantastiques #1', 'Fantastic Four #1'],
+      ['Contes de suspense #39', 'Tales of Suspense #39'],
+      ['L’incroyable Spider-Man #1', 'The Amazing Spider-Man #1'],
+      ['L’Incroyable Hulk #1', 'The Incredible Hulk #1'],
+      ['Voyage dans le mystère #83', 'Journey into Mystery #83'],
+    ],
+  },
+  '/blog/les-meilleurs-droides-de-star-wars-que-tout-fan-devrait-connaitre/': {
+    blocs: [['De plus en plus de fans de droïdes', 'D’autres droïdes que les fans n’oublient pas']],
+  },
+  '/blog/comment-maitre-splinter-a-entraine-les-tortues-ninja-pour-en-faire-des-heros/': {
+    mots: [['Splinter est incarné par Hamato Yoshi', 'Splinter est Hamato Yoshi']],
+    blocs: [['Qui a dressé les Tortues Ninja', 'Qui a entraîné les Tortues Ninja ?']],
+  },
+  '/blog/qui-est-l-april-o-neil-a-teenage-mutant-ninja-turtles/': {
+    titre: 'Qui est April O’Neil dans les Tortues Ninja ?',
+    blocs: [
+      ['Qui est April O’Neil dans Teenage', null],
+      ['April O’Neil est l’un des personnages humains', 'April O’Neil est l’un des personnages humains les plus importants des Tortues Ninja (Teenage Mutant Ninja Turtles, ou TMNT).'],
+      ['Teenage Mutant Ninja Turtles', null],
+      ['(TMNT). Connue pour son courage', 'Connue pour son courage, son intelligence et son amitié étroite avec Leonardo, Raphael, Donatello et Michelangelo, April sert souvent de lien entre les Tortues et le monde humain.'],
+    ],
+  },
+  '/blog/comment-the-foot-clan-est-devenu-le-plus-grand-ennemi-de-ninja-turtles/': {
+    titre: 'Comment le Foot Clan est devenu le plus grand ennemi des Tortues Ninja',
+    mots: [['de the Foot Clan', 'du Foot Clan'], ['à the Foot Clan', 'au Foot Clan'], ['the Foot Clan', 'le Foot Clan'], ['The Foot Clan', 'Le Foot Clan'], ['la Foot Clan', 'le Foot Clan'], ['Dirigée par l\'impitoyable', 'Dirigé par l\'impitoyable']],
+    blocs: [['Comment the Foot Clan est devenu', null]],
+  },
 };
 
 const norme = (h) => String(h).replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;/g, ' ').replace(/&rsquo;|&#8217;|&#39;|'/g, '’')
@@ -90,6 +182,10 @@ export function corrigerHtml(html, c) {
     }
     return m;
   });
+  if (c.mots) {
+    // Texte seul : on ne touche jamais l'intérieur d'une balise (adresses, alt).
+    sortie = sortie.replace(/(<[^>]*>)|([^<]+)/g, (m, balise, t) => (balise ? balise : c.mots.reduce((x, [a, b]) => x.split(a).join(b), t)));
+  }
   if (c.encart) {
     // Après l'image du début (si le texte commence par elle), sinon tout en haut.
     const tete = sortie.match(/^\s*<figure[\s\S]*?<\/figure>/i);
@@ -103,6 +199,6 @@ export function corriger(r) {
   if (!c) return r;
   const { html, manques } = corrigerHtml(r.contenu_html, c);
   for (const d of manques) console.warn(`::warning title=Correction sans effet::${r.adresse} : bloc introuvable « ${d.slice(0, 60)} » (texte du Sheet changé ?)`);
-  return { ...r, contenu_html: html, date_modification: c.modifie, ...(c.titre ? { titre: c.titre } : {}), ...(c.extrait ? { extrait: c.extrait } : {}) };
+  return { ...r, contenu_html: html, ...(c.modifie ? { date_modification: c.modifie } : {}), ...(c.titre ? { titre: c.titre } : {}), ...(c.extrait ? { extrait: c.extrait } : {}) };
 }
 export { CORRECTIONS };

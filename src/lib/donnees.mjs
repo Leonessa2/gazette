@@ -7,6 +7,7 @@
 // site vide (le serveur garde alors la version d'avant).
 import { titreSeo } from './titres-seo.mjs';
 import { corriger } from './corrections.mjs';
+import { nettoyer } from './nettoyage.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -48,7 +49,7 @@ export function contenu() {
   const rubriques = lire('rubriques');
   const noms = {};
   for (const r of rubriques) noms[`${r.type}:${r.slug}`] = r.nom || r.slug;
-  const tous = lignes.map(titreSeo).map(corriger).map((r) => ({
+  const tous = lignes.map(titreSeo).map(nettoyer).map(corriger).map((r) => ({
     ...r,
     categories: liste(r.categories),
     etiquettes: liste(r.etiquettes),

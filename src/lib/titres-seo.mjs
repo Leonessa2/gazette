@@ -46,6 +46,32 @@ const TITRES = [
   ['/blog/les-bandes-dessinees-marvel-les-plus-cheres-jamais-vendues/',
     'Comics Marvel les plus chers : le top 10 des ventes records',
     'Amazing Fantasy #15 vendu 3,6 millions de dollars, Captain America Comics #1, Fantastic Four #1… Les 10 comics Marvel les plus chers jamais vendus.'],
+  // Pages vues des milliers de fois mais presque jamais cliquées (0 à 0,2 % sur
+  // trois mois au 22/12/2026) : titres refaits sur les mots que les gens tapent.
+  ['/blog/explication-de-tous-les-mechants-de-spider-man-un-nouveau-jour/',
+    'Méchants de Spider-Man : la liste et ceux de Brand New Day',
+    'Bouffon Vert, Venom, Docteur Octopus… La liste des grands méchants de Spider-Man, et ceux de Brand New Day : Scorpion, Tombstone, la Main, Tarantula.'],
+  ['/blog/les-meilleurs-droides-de-star-wars-que-tout-fan-devrait-connaitre/',
+    'Robots de Star Wars : les droïdes les plus connus et leur nom',
+    'R2-D2, C-3PO, BB-8, IG-11, Chopper, K-2SO… Les noms des robots de Star Wars, leur rôle et les différents types de droïdes de la saga.'],
+  ['/blog/comment-maitre-splinter-a-entraine-les-tortues-ninja-pour-en-faire-des-heros/',
+    'Maître Splinter : comment il a formé les Tortues Ninja',
+    'Maître Splinter, père adoptif et maître des Tortues Ninja : ce qu\'il a appris à Leonardo, Raphael, Donatello et Michelangelo, et pourquoi il les a entraînés.'],
+  ['/blog/quel-personnage-de-star-wars-etes-vous/',
+    'Personnages de Star Wars : lequel êtes-vous ?',
+    'Luke, Leia, Han Solo, Dark Vador, Obi-Wan, Padmé, Palpatine… Les grands personnages de Star Wars et leur caractère : trouvez celui qui vous ressemble.'],
+  ['/blog/comment-frank-castle-est-il-devenu-le-punisher/',
+    'Frank Castle : comment il est devenu le Punisher (Marvel)',
+    'Marine décoré, mari et père, Frank Castle devient le Punisher après le massacre de sa famille à Central Park. Son histoire dans l\'univers Marvel.'],
+  ['/blog/que-regarder-avant-spider-man-brand-new-day/',
+    'Que regarder avant Spider-Man : Brand New Day ? La liste',
+    'Homecoming, Far From Home, No Way Home, Civil War, Daredevil… Les films et séries Marvel à voir avant Spider-Man : Brand New Day, et dans quel ordre.'],
+  ['/blog/qui-est-l-april-o-neil-a-teenage-mutant-ninja-turtles/',
+    'Qui est April O\'Neil dans les Tortues Ninja ?',
+    'Journaliste, amie et alliée des Tortues Ninja : qui est April O\'Neil, comment elle a rencontré Leonardo et ses frères, et comment elle a évolué.'],
+  ['/blog/comment-the-foot-clan-est-devenu-le-plus-grand-ennemi-de-ninja-turtles/',
+    'Le Foot Clan, plus grand ennemi des Tortues Ninja',
+    'Qui est le Foot Clan ? Les origines des ninjas de Shredder, leur rivalité avec les Tortues Ninja et leur évolution, des comics aux films.'],
 ];
 const PAR_ADRESSE = new Map(TITRES.map(([a, t, d]) => [a, { t, d }]));
 
